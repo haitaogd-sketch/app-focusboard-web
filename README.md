@@ -178,4 +178,4 @@ edgeone makers deploy -n focus-board-global -e production
 
 ## License
 
-当前未指定开源协议。若将仓库设为公开，请选择并添加一份 LICENSE（如 MIT）。
+MIT License，Copyright (c) 2026 haitaogd-sketch。详见 [LICENSE](LICENSE)。
