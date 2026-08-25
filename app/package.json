@@ -1,0 +1,8 @@
+{
+  "name": "focus-board",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@edgeone/pages-blob": "^0.0.16"
+  }
+}

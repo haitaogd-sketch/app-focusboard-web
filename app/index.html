@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="360x360" href="apple-touch-icon.png">
+<title>聚焦板 · 今日三件事 + 作战图</title>
+<style>
+  /* ===== iPad 展示版：上方今日聚焦（保留原始文案），下方作战图 ===== */
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #F6F3EC;
+    color: #1F1D19;
+    font-weight: 500;
+  }
+
+  /* 一屏布局：容器锁定视口高度，内部弹性分配 */
+  .container {
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    margin: 0 auto;
+    padding: 0.55rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  /* ===== 卡片基础 ===== */
+  .card {
+    background: #FFFFFF;
+    border: 1px solid #E4DFD3;
+    border-radius: 14px;
+    box-shadow: 0 2px 10px rgba(31, 29, 25, 0.05);
+    overflow: hidden;
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 0.9rem;
+    border-bottom: 1px solid #EFEBE0;
+    background: #FDFCF9;
+    flex: none;
+  }
+
+  .card-title {
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: #1F1D19;
+    letter-spacing: 0.06em;
+  }
+
+  .card-title .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 0.45rem;
+    vertical-align: 1px;
+  }
+
+  /* ===== 聚焦区（顶部，保留原始文案，弹性可压缩） ===== */
+  .focus-section {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+  }
+
+  .focus-header {
+    padding: 0.55rem 0.9rem 0.5rem;
+    border-bottom: 1px solid #EFEBE0;
+    background: #FDFCF9;
+    display: flex;
+    align-items: flex-end;
+    gap: 0.8rem;
+  }
+
+  /* 左占位与右侧时钟等宽，使标题块真正居中 */
+  .focus-header .focus-spacer {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .focus-header .focus-center {
+    flex: none;
+    text-align: center;
+  }
+
+  .focus-header .focus-side {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .focus-brand {
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: 0.32em;
+    color: #1F1D19;
+    line-height: 1.15;
+  }
+
+  .focus-slogan {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #8A8578;
+    letter-spacing: 0.14em;
+    margin-top: 0.2rem;
+  }
+
+  .focus-rule {
+    color: #C0392B;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    margin-left: 0.6em;
+    white-space: nowrap;
+  }
+
+  .focus-side {
+    text-align: right;
+    flex-shrink: 0;
+  }  .focus-clock {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #1F1D19;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+
+  .sync-status {
+    display: block;
+    margin-top: 0.2rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  .sync-status.online { color: #0F6E56; }
+  .sync-status.offline { color: #C9A227; }
+
+  .focus-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 0.5rem 0.9rem 0.55rem;
+  }
+
+  .input-section {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .input-field {
+    flex: 1;
+    height: 2.7rem;
+    border: 1.5px solid #C9C2B2;
+    border-radius: 9px;
+    padding: 0 0.8rem;
+    font-size: 1.05rem;
+    font-family: inherit;
+    background: #fff;
+    color: #1F1D19;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .input-field:focus {
+    border-color: #0F6E56;
+  }
+
+  .input-field::placeholder {
+    color: #BFB9AA;
+  }
+
+  .input-field:disabled {
+    border-color: #E4DFD3;
+    background: #F7F5EF;
+  }
+
+  .add-btn {
+    width: 2.7rem;
+    height: 2.7rem;
+    border: none;
+    border-radius: 9px;
+    background: #0F6E56;
+    color: #fff;
+    font-size: 1.6rem;
+    font-weight: 400;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .add-btn:active {
+    background: #0B5745;
+  }
+
+  .add-btn:disabled {
+    background: #CBC4B5;
+  }
+
+  .counter-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: #8A8578;
+    margin-bottom: 0.35rem;
+    padding: 0 0.15rem;
+  }
+
+  .counter-dots {
+    display: flex;
+    gap: 0.4rem;
+  }
+
+  .dot {
+    width: 12px;
+    height: 12px;
+    border: 1.5px solid #C9C2B2;
+    border-radius: 50%;
+  }
+
+  .dot.filled {
+    background: #0F6E56;
+    border-color: #0F6E56;
+  }
+
+  .task-list {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: 0.35rem;
+  }
+
+  /* 三件事横向三卡片；占位提示排最右，随卡片增多右移缩小 */
+  .task-card {
+    flex: 1;
+    min-width: 0;
+    order: 1;
+    border: 1.5px solid #D8D2C4;
+    border-radius: 11px;
+    padding: 0.45rem 0.55rem 0.5rem;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    background: #fff;
+    overflow: hidden;
+    transition: background 0.15s ease;
+  }
+
+  .task-card:active {
+    background: #F4F1E8;
+  }
+
+  .task-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+  }
+
+  .task-checkbox {
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 1.5px solid #0F6E56;
+    border-radius: 5px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .task-text {
+    font-size: 1.08rem;
+    font-weight: 600;
+    line-height: 1.45;
+    color: #1F1D19;
+    word-break: break-word;
+  }
+
+  .task-card.completed {
+    order: 2;
+    border-color: #E0DCD1;
+    opacity: 0.75;
+  }
+
+  .task-card.completed .task-checkbox {
+    background: #0F6E56;
+    border-color: #0F6E56;
+  }
+
+  .task-card.completed .task-checkbox::after {
+    content: "✓";
+    color: #fff;
+    font-size: 0.9rem;
+    font-weight: bold;
+    line-height: 1;
+  }
+
+  .task-card.completed .task-text {
+    text-decoration: line-through;
+    color: #B5AFA1;
+  }
+
+  .task-delete {
+    width: 1.7rem;
+    height: 1.7rem;
+    flex-shrink: 0;
+    border: none;
+    background: none;
+    color: #C9C2B2;
+    font-size: 1.4rem;
+    line-height: 1.7rem;
+    text-align: center;
+    cursor: pointer;
+    border-radius: 50%;
+  }
+
+  .task-delete:active {
+    background: #F0EDE3;
+    color: #8A8578;
+  }
+
+  /* 占位提示：行尾弹性区，卡片越多越窄、文字随之右移 */
+  .empty-state {
+    order: 3;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.1rem;
+    padding: 0.5rem;
+    border: 1.5px dashed #E0DBCB;
+    border-radius: 11px;
+    color: #BFB9AA;
+    text-align: center;
+  }
+
+  .empty-state .text {
+    font-size: 0.92rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    line-height: 1.6;
+  }
+
+  .clear-btn {
+    display: none;
+    margin: 0.4rem auto 0;
+    padding: 0.4rem 1.3rem;
+    border: 1px solid #C9C2B2;
+    border-radius: 8px;
+    background: none;
+    color: #8A8578;
+    font-size: 0.82rem;
+    font-family: inherit;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .clear-btn:active {
+    background: #F0EDE3;
+  }
+
+  .focus-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 0.4rem;
+    padding-top: 0.35rem;
+    border-top: 1px dashed #E4DFD3;
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: #B5AFA1;
+    letter-spacing: 0.04em;
+  }
+
+  /* ===== 作战图区（弹性填充剩余空间，SVG 等比缩放） ===== */
+  .war-card {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .war-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: #8A8578;
+  }
+
+  .war-progress {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.9rem;
+    background: #FBF9F4;
+    border-bottom: 1px dashed #E4DFD3;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: #5F5E5A;
+    flex: none;
+  }
+
+  .war-progress .bar {
+    flex: 1;
+    height: 8px;
+    border-radius: 4px;
+    background: #E8E3D6;
+    overflow: hidden;
+  }
+
+  .war-progress .bar .fill {
+    height: 100%;
+    border-radius: 4px;
+    background: #C0392B;
+    transition: width 0.4s ease;
+  }
+
+  .war-progress .week {
+    font-weight: 700;
+    color: #0F6E56;
+    white-space: nowrap;
+  }
+
+  .war-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.45rem 0.7rem 0.5rem;
+  }
+
+  /* 五个阶段：两列网格，充分利用竖屏宽度 */
+  .war-grid {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-auto-rows: minmax(0, 1fr);
+    gap: 0.35rem;
+  }
+
+  .phase {
+    border-radius: 10px;
+    border: 1px solid;
+    padding: 0.4rem 0.55rem 0.42rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    overflow: hidden;
+  }
+
+  .phase.span2 { grid-column: span 2; }
+
+  .phase .ph-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.4rem;
+  }
+
+  .phase .ph-week {
+    font-weight: 700;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  .phase .ph-date {
+    font-size: 0.72rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .phase .ph-title {
+    font-weight: 700;
+    font-size: 0.95rem;
+    margin-top: 0.05rem;
+  }
+
+  .phase .ph-line {
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1.38;
+  }
+
+  /* 阶段配色（沿用原 SVG） */
+  .p-blue   { background: #E6F1FB; border-color: #85B7EB; }
+  .p-blue   .ph-week, .p-blue   .ph-title { color: #0C447C; }
+  .p-blue   .ph-date, .p-blue   .ph-line  { color: #185FA5; }
+
+  .p-green  { background: #EAF3DE; border-color: #97C459; }
+  .p-green  .ph-week, .p-green  .ph-title { color: #27500A; }
+  .p-green  .ph-date, .p-green  .ph-line  { color: #3B6D11; }
+
+  .p-orange { background: #FAEEDA; border-color: #EF9F27; }
+  .p-orange .ph-week, .p-orange .ph-title { color: #633806; }
+  .p-orange .ph-date, .p-orange .ph-line  { color: #854F0B; }
+
+  .p-purple { background: #EEEDFE; border-color: #AFA9EC; }
+  .p-purple .ph-week, .p-purple .ph-title { color: #3C3489; }
+  .p-purple .ph-date, .p-purple .ph-line  { color: #534AB7; }
+
+  /* 当前所处阶段高亮 */
+  .phase.active { border-width: 2px; box-shadow: inset 0 0 0 1px rgba(31, 29, 25, 0.06); }
+  .phase.active .ph-week::after {
+    content: " · 当前";
+    font-weight: 700;
+  }
+
+  /* 里程碑：一行四个 */
+  .war-ms-label {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #5F5E5A;
+    letter-spacing: 0.05em;
+    flex: none;
+  }
+
+  .war-ms {
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.35rem;
+  }
+
+  .ms {
+    border-radius: 10px;
+    border: 1px solid;
+    padding: 0.3rem 0.25rem 0.32rem;
+    text-align: center;
+  }
+
+  .ms .ms-tag {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+
+  .ms .ms-name {
+    font-size: 0.82rem;
+    font-weight: 700;
+    margin-top: 0.1rem;
+  }
+
+  .ms .ms-when {
+    font-size: 0.7rem;
+    margin-top: 0.08rem;
+  }
+
+  .ms-red    { background: #FAECE7; border-color: #C96A47; }
+  .ms-red    .ms-tag { color: #993C1D; } .ms-red    .ms-name { color: #712B13; } .ms-red    .ms-when { color: #993C1D; }
+
+  .ms-green  { background: #EAF3DE; border-color: #97C459; }
+  .ms-green  .ms-tag { color: #3B6D11; } .ms-green  .ms-name { color: #27500A; } .ms-green  .ms-when { color: #3B6D11; }
+
+  .ms-orange { background: #FAEEDA; border-color: #EF9F27; }
+  .ms-orange .ms-tag { color: #854F0B; } .ms-orange .ms-name { color: #633806; } .ms-orange .ms-when { color: #854F0B; }
+
+  .ms-purple { background: #EEEDFE; border-color: #AFA9EC; }
+  .ms-purple .ms-tag { color: #534AB7; } .ms-purple .ms-name { color: #3C3489; } .ms-purple .ms-when { color: #534AB7; }
+
+  /* ===== iPad Air 2 横屏（视口约 1024×768）：左右分栏，一屏放下 ===== */
+  @media (orientation: landscape) {
+    .container {
+      flex-direction: row;
+      align-items: stretch;
+    }
+
+    .focus-section {
+      width: 400px;
+      flex: none;
+    }
+
+    .war-card {
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* 左栏只有 400px 宽，三卡片改回纵向堆叠 */
+    .task-list {
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .empty-state {
+      padding: 0.9rem 0.5rem;
+    }
+  }
+
+  /* 小屏横屏（应急兜底）：收窄左栏 */
+  @media (orientation: landscape) and (max-width: 900px) {
+    .focus-section {
+      width: 320px;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ===== 今日聚焦（顶部，原始文案：聚 焦 / 聚焦当下 · 一小时三件事） ===== -->
+  <section class="card focus-section">
+    <div class="focus-header">
+      <div class="focus-spacer"></div>
+      <div class="focus-center">
+        <div class="focus-brand">聚 焦</div>
+        <div class="focus-slogan">聚焦当下 · 一小时三件事 <span class="focus-rule">做完一件，才许加一件</span></div>
+      </div>
+      <div class="focus-side">
+        <div class="focus-clock" id="clock">--:--</div>
+        <span id="syncStatus" class="sync-status">连接中…</span>
+      </div>
+    </div>
+
+    <div class="focus-body">
+      <div class="input-section">
+        <input
+          type="text"
+          class="input-field"
+          id="inputField"
+          placeholder="输入要聚焦的事…"
+          maxlength="50"
+          autocomplete="off"
+        >
+        <button class="add-btn" id="addBtn">+</button>
+      </div>
+
+      <div class="counter-bar">
+        <span id="counterText">0 / 3</span>
+        <div class="counter-dots" id="counterDots">
+          <div class="dot"></div>
+          <div class="dot"></div>
+          <div class="dot"></div>
+        </div>
+      </div>
+
+      <div class="task-list" id="taskList">
+        <div class="empty-state" id="emptyState">
+          <div class="text">还没想好要聚焦什么？</div>
+          <div class="text">写下来，专注去做。</div>
+        </div>
+      </div>
+
+      <button class="clear-btn" id="clearBtn">清空全部</button>
+
+      <div class="focus-foot">
+        <span>点击事项 = 完成 · 再点一下 = 恢复</span>
+        <span>一小时 · 三件事</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 作战图（挂图海报，纯静态展示） ===== -->
+  <section class="card war-card">
+    <div class="card-head">
+      <div class="card-title"><span class="dot" style="background:#0F6E56"></span>无人值守小卖部 1.0 作战地图</div>
+      <div class="war-meta">
+        <span>作战周期 · 9 周</span>
+        <span>2026.8.24 → 10.24</span>
+      </div>
+    </div>
+    <div class="war-progress">
+      <span id="warWeekLabel" class="week">当前 · 第 1 周</span>
+      <div class="bar"><div class="fill" id="warWeekBar" style="width:2%"></div></div>
+      <span id="warProgressText">2%</span>
+    </div>
+    <div class="war-body">
+      <div class="war-grid">
+
+        <div class="phase p-blue" id="phase1">
+          <div class="ph-head">
+            <span class="ph-week">W1-W2</span>
+            <span class="ph-date">8.24 - 9.5</span>
+          </div>
+          <div class="ph-title">① 确定最小产品闭环</div>
+          <div class="ph-line">只选 1 个虚拟服务品类，跑通最小闭环</div>
+          <div class="ph-line">需求发现→产品方案→定价→测试上架→人工交付</div>
+        </div>
+
+        <div class="phase p-blue" id="phase2">
+          <div class="ph-head">
+            <span class="ph-week">W1-W2</span>
+            <span class="ph-date">与阶段①并行</span>
+          </div>
+          <div class="ph-title">② 调研 + 工具 PoC 并行</div>
+          <div class="ph-line">产品方向清单·平台合规矩阵·数据来源清单·竞品价格表</div>
+          <div class="ph-line">自动化工具候选·小型自动化样例</div>
+        </div>
+
+        <div class="phase p-green span2" id="phase3">
+          <div class="ph-head">
+            <span class="ph-week">W3-W6</span>
+            <span class="ph-date">9.7 - 10.3</span>
+          </div>
+          <div class="ph-title">③ 构建 MVP 自动化生产线</div>
+          <div class="ph-line">优先自动化：数据采集 · 需求分析 · 产品方案生成 · 经营看板</div>
+          <div class="ph-line">谨慎自动化：上架 · 引流 · 客服（先人工审核）</div>
+        </div>
+
+        <div class="phase p-orange" id="phase4">
+          <div class="ph-head">
+            <span class="ph-week">W7-W8</span>
+            <span class="ph-date">10.5 - 10.17</span>
+          </div>
+          <div class="ph-title">④ 优化</div>
+          <div class="ph-line">依据真实数据优化产品·价格·交付流程</div>
+          <div class="ph-line">以及自动化节点，而非单纯优化工具</div>
+        </div>
+
+        <div class="phase p-purple" id="phase5">
+          <div class="ph-head">
+            <span class="ph-week">W9</span>
+            <span class="ph-date">10.19 - 10.24</span>
+          </div>
+          <div class="ph-title">⑤ 项目复盘</div>
+          <div class="ph-line">复盘整体执行情况，对照硬指标</div>
+          <div class="ph-line">判断：继续 / 收缩 / 换方向 / 放弃</div>
+        </div>
+
+      </div>
+
+      <div class="war-ms-label">硬里程碑 · 到点对照</div>
+      <div class="war-ms">
+        <div class="ms ms-red">
+          <div class="ms-tag">M1</div>
+          <div class="ms-name">第一单到手</div>
+          <div class="ms-when">第 2 周末 · 最硬指标</div>
+        </div>
+        <div class="ms ms-green">
+          <div class="ms-tag">M2</div>
+          <div class="ms-name">MVP 自动化上线</div>
+          <div class="ms-when">第 6 周末</div>
+        </div>
+        <div class="ms ms-orange">
+          <div class="ms-tag">M3</div>
+          <div class="ms-name">数据驱动优化</div>
+          <div class="ms-when">第 8 周末</div>
+        </div>
+        <div class="ms ms-purple">
+          <div class="ms-tag">M4</div>
+          <div class="ms-name">复盘决策</div>
+          <div class="ms-when">第 9 周末</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function() {
+  "use strict";
+
+  /* ===== 作战图：当前周进度（纯展示，按日期自动推算） ===== */
+
+  // 作战起点 2026-08-24，每周一为一周起点，共 9 周
+  var WAR_START = Date.UTC(2026, 7, 24); // 2026-08-24
+  var WEEK_MS = 7 * 24 * 3600 * 1000;
+  var TOTAL_WEEKS = 9;
+
+  function updateWarProgress() {
+    var now = new Date();
+    var day = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    var idx = Math.floor((day - WAR_START) / WEEK_MS);
+    if (idx < 0) idx = 0;
+    if (idx >= TOTAL_WEEKS) idx = TOTAL_WEEKS - 1;
+    var week = idx + 1;
+
+    // 按天连续推进：已过去时间 / 总周期，进度条与右侧比例同步走
+    var totalMs = TOTAL_WEEKS * WEEK_MS;
+    var pct = Math.round(((day - WAR_START) / totalMs) * 100);
+    if (pct < 0) pct = 0;
+    if (pct > 100) pct = 100;
+
+    var label = document.getElementById("warWeekLabel");
+    var bar = document.getElementById("warWeekBar");
+    var text = document.getElementById("warProgressText");
+    if (label) label.textContent = "当前 · 第 " + week + " 周";
+    if (bar) bar.style.width = pct + "%";
+    if (text) text.textContent = pct + "%";
+
+    // 高亮当前所处阶段：W1-2→①②，W3-6→③，W7-8→④，W9→⑤
+    var phaseId = week <= 2 ? "phase1" : week <= 6 ? "phase3" : week <= 8 ? "phase4" : "phase5";
+    var ids = ["phase1", "phase2", "phase3", "phase4", "phase5"];
+    for (var i = 0; i < ids.length; i++) {
+      var el = document.getElementById(ids[i]);
+      if (el) el.className = el.className.replace(/\s*active/g, "");
+    }
+    var cur = document.getElementById(phaseId);
+    if (cur) cur.className += " active";
+    if (week <= 2) {
+      var p2 = document.getElementById("phase2");
+      if (p2) p2.className += " active"; // ①②并行
+    }
+  }
+
+  updateWarProgress();
+  setInterval(updateWarProgress, 3600000); // 挂墙长期开着：每小时自查一次，跨天自动推进
+
+  /* ===== 云同步（今日三件事） ===== */
+
+  var MAX_TASKS = 3;
+  var POLL_MS = 2500;
+
+  var inputField = document.getElementById("inputField");
+  var addBtn = document.getElementById("addBtn");
+  var taskList = document.getElementById("taskList");
+  var emptyState = document.getElementById("emptyState");
+  var counterText = document.getElementById("counterText");
+  var counterDots = document.getElementById("counterDots");
+  var clearBtn = document.getElementById("clearBtn");
+  var syncStatus = document.getElementById("syncStatus");
+
+  // 房间码：默认 focus1，可用 ?r=xxx 区分多个清单
+  var m = location.search.match(/[?&]r=([a-zA-Z0-9_]+)/);
+  var ROOM = m ? m[1].toLowerCase() : "focus1";
+
+  // API 地址沿用页面自带查询参数（含访问令牌），再补充 r 参数
+  var apiParams = location.search.replace(/^\?/, "");
+  if (!/(^|&)r=/.test(apiParams)) {
+    apiParams = (apiParams ? apiParams + "&" : "") + "r=" + ROOM;
+  }
+  var API = "/api/state?" + apiParams;
+
+  var state = { v: 0, tasks: [] };
+  var lastRendered = "";
+
+  function http(method, url, body, cb) {
+    var xhr = new XMLHttpRequest();
+    xhr.open(method, url, true);
+    xhr.onreadystatechange = function() {
+      if (xhr.readyState === 4) {
+        var data = null;
+        try { data = JSON.parse(xhr.responseText); } catch (e) {}
+        cb(xhr.status >= 200 && xhr.status < 300 && data, data);
+      }
+    };
+    if (body) {
+      xhr.setRequestHeader("Content-Type", "application/json; charset=UTF-8");
+      xhr.send(JSON.stringify(body));
+    } else {
+      xhr.send();
+    }
+  }
+
+  function setSync(mode) {
+    syncStatus.className = "sync-status " + (mode === "online" ? "online" : "offline");
+    if (mode === "online") {
+      syncStatus.textContent = "● 已同步";
+    } else if (mode === "saving") {
+      syncStatus.textContent = "保存中…";
+    } else if (mode === "unbound") {
+      syncStatus.textContent = "云存储未启用";
+    } else {
+      syncStatus.textContent = "○ 离线";
+    }
+  }
+
+  function push() {
+    setSync("saving");
+    http("POST", API, state, function(ok, resp) {
+      if (ok && resp && resp.ok) {
+        setSync("online");
+      } else if (resp && resp.error === "kv-unbound") {
+        setSync("unbound");
+      } else {
+        setSync("offline");
+      }
+    });
+  }
+
+  function pull() {
+    http("GET", API, null, function(ok, resp) {
+      if (!ok || !resp || resp.error) {
+        setSync(resp && resp.error === "kv-unbound" ? "unbound" : "offline");
+        return;
+      }
+      setSync("online");
+      var remoteChanged =
+        resp.v > state.v ||
+        (resp.v === state.v && JSON.stringify(resp.tasks) !== JSON.stringify(state.tasks));
+      if (remoteChanged) {
+        state = { v: resp.v, tasks: resp.tasks };
+        render();
+      } else if (resp.v < state.v) {
+        push();
+      }
+    });
+  }
+
+  function mutate() {
+    state.v = Date.now();
+    render();
+    push();
+  }
+
+  /* ===== 时钟 ===== */
+
+  function pad(n) {
+    return n < 10 ? "0" + n : "" + n;
+  }
+
+  function updateClock() {
+    var now = new Date();
+    document.getElementById("clock").textContent = pad(now.getHours()) + ":" + pad(now.getMinutes());
+  }
+  updateClock();
+  setInterval(updateClock, 30000);
+
+  /* ===== 渲染 ===== */
+
+  function render() {
+    var snap = JSON.stringify({ v: state.v, tasks: state.tasks });
+    if (snap === lastRendered) return;
+    lastRendered = snap;
+
+    var active = [], done = [], i;
+    for (i = 0; i < state.tasks.length; i++) {
+      (state.tasks[i].done ? done : active).push(state.tasks[i]);
+    }
+
+    // 只清掉任务卡片，保留行尾的占位提示
+    var oldCards = taskList.querySelectorAll(".task-card");
+    for (i = 0; i < oldCards.length; i++) {
+      if (oldCards[i].parentNode) oldCards[i].parentNode.removeChild(oldCards[i]);
+    }
+
+    // 占位提示：0 件事时引导语；1-2 件事时提示余量；满 3 件时隐藏
+    if (state.tasks.length === 0) {
+      emptyState.innerHTML =
+        '<div class="text">还没想好要聚焦什么？</div><div class="text">写下来，专注去做。</div>';
+    } else if (state.tasks.length < MAX_TASKS) {
+      emptyState.innerHTML =
+        '<div class="text">还可以聚焦 ' + (MAX_TASKS - state.tasks.length) + ' 件事</div>';
+    }
+    emptyState.style.display = state.tasks.length >= MAX_TASKS ? "none" : "flex";
+    clearBtn.style.display = state.tasks.length === 0 ? "none" : "block";
+
+    var ordered = active.concat(done);
+    for (i = 0; i < ordered.length; i++) {
+      var task = ordered[i];
+      var card = document.createElement("div");
+      card.className = "task-card" + (task.done ? " completed" : "");
+      card.setAttribute("data-id", task.id);
+
+      var top = document.createElement("div");
+      top.className = "task-top";
+
+      var checkbox = document.createElement("div");
+      checkbox.className = "task-checkbox";
+
+      var del = document.createElement("button");
+      del.className = "task-delete";
+      del.textContent = "×";
+      del.setAttribute("data-del", task.id);
+
+      top.appendChild(checkbox);
+      top.appendChild(del);
+
+      var text = document.createElement("div");
+      text.className = "task-text";
+      text.textContent = task.text;
+
+      card.appendChild(top);
+      card.appendChild(text);
+      taskList.appendChild(card);
+    }
+
+    counterText.textContent = active.length + " / " + MAX_TASKS;
+    var dots = counterDots.children;
+    for (i = 0; i < dots.length; i++) {
+      dots[i].className = "dot" + (i < active.length ? " filled" : "");
+    }
+
+    var canAdd = state.tasks.length < MAX_TASKS;
+    inputField.disabled = !canAdd;
+    addBtn.disabled = !canAdd;
+    inputField.placeholder = canAdd ? "输入要聚焦的事…" : "已有三件事，专注做完吧";
+  }
+
+  /* ===== 操作 ===== */
+
+  function addTask() {
+    var text = inputField.value.trim();
+    if (!text || state.tasks.length >= MAX_TASKS) return;
+    state.tasks.push({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+      text: text,
+      done: false
+    });
+    inputField.value = "";
+    mutate();
+  }
+
+  function toggleTask(id) {
+    for (var i = 0; i < state.tasks.length; i++) {
+      if (state.tasks[i].id === id) {
+        state.tasks[i].done = !state.tasks[i].done;
+        break;
+      }
+    }
+    mutate();
+  }
+
+  function deleteTask(id) {
+    var next = [];
+    for (var i = 0; i < state.tasks.length; i++) {
+      if (state.tasks[i].id !== id) next.push(state.tasks[i]);
+    }
+    state.tasks = next;
+    mutate();
+  }
+
+  function clearAll() {
+    if (state.tasks.length === 0) return;
+    if (typeof confirm === "function" && !confirm("清空全部事项？")) return;
+    state.tasks = [];
+    mutate();
+  }
+
+  /* ===== 事件 ===== */
+
+  addBtn.addEventListener("click", function(e) {
+    e.preventDefault();
+    addTask();
+  });
+
+  inputField.addEventListener("keydown", function(e) {
+    if (e.keyCode === 13) {
+      e.preventDefault();
+      addTask();
+    }
+  });
+
+  clearBtn.addEventListener("click", function(e) {
+    e.preventDefault();
+    clearAll();
+  });
+
+  taskList.addEventListener("click", function(e) {
+    var target = e.target;
+    while (target && target !== taskList) {
+      if (target.getAttribute && target.getAttribute("data-del")) {
+        deleteTask(target.getAttribute("data-del"));
+        return;
+      }
+      if (target.className && target.className.indexOf("task-card") === 0) {
+        toggleTask(target.getAttribute("data-id"));
+        return;
+      }
+      target = target.parentNode;
+    }
+  });
+
+  /* ===== 启动 ===== */
+
+  render();
+  pull();
+  setInterval(pull, POLL_MS);
+})();
+</script>
+</body>
+</html>

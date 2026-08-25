@@ -1,0 +1,16 @@
+# ===== 系统文件 =====
+.DS_Store
+Thumbs.db
+
+# ===== 依赖与构建产物 =====
+node_modules/
+.edgeone/
+
+# ===== 本地环境与敏感信息 =====
+.env
+.env.*
+*.local
+url.txt
+
+# ===== 工作区内部记忆（含个人隐私，不进仓库） =====
+.workbuddy/
