@@ -7,9 +7,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="360x360" href="apple-touch-icon.png">
-<title>聚焦板 · 今日三件事 + 作战图</title>
+<title>聚焦板 · 三屏看板</title>
 <style>
-  /* ===== iPad 展示版：上方今日聚焦（保留原始文案），下方作战图 ===== */
+  /* ===== 三页面走马灯：视图一 聚焦三件事 / 视图二 作战地图 / 视图三 训练计划 ===== */
   * {
     margin: 0;
     padding: 0;
@@ -30,16 +30,89 @@
     font-weight: 500;
   }
 
-  /* 一屏布局：容器锁定视口高度，内部弹性分配 */
-  .container {
+  /* ===== 走马灯容器 ===== */
+  .shell {
     width: 100%;
     height: 100vh;
     height: 100dvh;
-    margin: 0 auto;
-    padding: 0.55rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .carousel {
+    width: 100%;
+    height: 100%;
     display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
+    transform: translateX(0);
+    transition: transform 0.4s ease;
+  }
+
+  .view {
+    flex: 0 0 100%;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .page {
+    width: 100%;
+    height: 100%;
+    padding: 0.55rem 0.55rem 2.5rem; /* 底部给圆点指示器留空间 */
+  }
+
+  /* 圆点指示器（底部居中） */
+  .page-dots {
+    position: fixed;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 0.6rem;
+    padding: 0.35rem 0.7rem;
+    background: rgba(246, 243, 236, 0.88);
+    border: 1px solid #E4DFD3;
+    border-radius: 999px;
+    z-index: 50;
+  }
+
+  .page-dot {
+    width: 12px;
+    height: 12px;
+    border: 1.5px solid #C9C2B2;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+  }
+
+  .page-dot.active {
+    background: #0F6E56;
+    border-color: #0F6E56;
+  }
+
+  /* Toast 轻提示 */
+  .toast {
+    position: fixed;
+    left: 50%;
+    top: 12%;
+    transform: translateX(-50%) translateY(-8px);
+    background: #1F1D19;
+    color: #FDFCF9;
+    font-size: 0.92rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    padding: 0.55rem 1.3rem;
+    border-radius: 999px;
+    opacity: 0;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    pointer-events: none;
+    z-index: 100;
+    max-width: 88%;
+    text-align: center;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
   }
 
   /* ===== 卡片基础 ===== */
@@ -55,14 +128,14 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.5rem 0.9rem;
+    padding: 0.42rem 0.85rem;
     border-bottom: 1px solid #EFEBE0;
     background: #FDFCF9;
     flex: none;
   }
 
   .card-title {
-    font-size: 1.08rem;
+    font-size: 1.06rem;
     font-weight: 700;
     color: #1F1D19;
     letter-spacing: 0.06em;
@@ -77,23 +150,45 @@
     vertical-align: 1px;
   }
 
-  /* ===== 聚焦区（顶部，保留原始文案，弹性可压缩） ===== */
+  .card-motto {
+    display: inline-block;
+    margin-left: 0.6rem;
+    max-width: 60%;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #8A8578;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: 2px;
+  }
+
+  /* ===== 视图一：聚焦三件事（三行堆叠） ===== */
+  .focus-page {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  /* -- 上：三件事 -- */
   .focus-section {
     display: flex;
     flex-direction: column;
-    flex: none;
+    flex: 1.32;
+    min-height: 0;
   }
 
   .focus-header {
-    padding: 0.55rem 0.9rem 0.5rem;
+    padding: 0.42rem 0.85rem 0.4rem;
     border-bottom: 1px solid #EFEBE0;
     background: #FDFCF9;
     display: flex;
     align-items: flex-end;
     gap: 0.8rem;
+    flex: none;
   }
 
-  /* 左占位与右侧时钟等宽，使标题块真正居中 */
   .focus-header .focus-spacer {
     flex: 1;
     min-width: 0;
@@ -136,7 +231,9 @@
   .focus-side {
     text-align: right;
     flex-shrink: 0;
-  }  .focus-clock {
+  }
+
+  .focus-clock {
     font-size: 1.5rem;
     font-weight: 700;
     color: #1F1D19;
@@ -160,22 +257,24 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-    padding: 0.5rem 0.9rem 0.55rem;
+    padding: 0.42rem 0.85rem 0.45rem;
   }
 
   .input-section {
     display: flex;
-    gap: 0.5rem;
-    margin-bottom: 0.4rem;
+    gap: 0.45rem;
+    margin-bottom: 0.35rem;
+    flex: none;
   }
 
   .input-field {
     flex: 1;
-    height: 2.7rem;
+    min-width: 0;
+    height: 2.55rem;
     border: 1.5px solid #C9C2B2;
     border-radius: 9px;
-    padding: 0 0.8rem;
-    font-size: 1.05rem;
+    padding: 0 0.75rem;
+    font-size: 1.02rem;
     font-family: inherit;
     background: #fff;
     color: #1F1D19;
@@ -198,13 +297,13 @@
   }
 
   .add-btn {
-    width: 2.7rem;
-    height: 2.7rem;
+    width: 2.55rem;
+    height: 2.55rem;
     border: none;
     border-radius: 9px;
     background: #0F6E56;
     color: #fff;
-    font-size: 1.6rem;
+    font-size: 1.5rem;
     font-weight: 400;
     line-height: 1;
     cursor: pointer;
@@ -225,11 +324,12 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 0.84rem;
+    font-size: 0.82rem;
     font-weight: 600;
     color: #8A8578;
-    margin-bottom: 0.35rem;
+    margin-bottom: 0.3rem;
     padding: 0 0.15rem;
+    flex: none;
   }
 
   .counter-dots {
@@ -256,18 +356,17 @@
     gap: 0.35rem;
   }
 
-  /* 三件事横向三卡片；占位提示排最右，随卡片增多右移缩小 */
   .task-card {
     flex: 1;
     min-width: 0;
     order: 1;
     border: 1.5px solid #D8D2C4;
     border-radius: 11px;
-    padding: 0.45rem 0.55rem 0.5rem;
+    padding: 0.35rem 0.5rem 0.4rem;
     cursor: pointer;
     display: flex;
     flex-direction: column;
-    gap: 0.3rem;
+    gap: 0.25rem;
     background: #fff;
     overflow: hidden;
     transition: background 0.15s ease;
@@ -281,12 +380,12 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.4rem;
+    gap: 0.3rem;
   }
 
   .task-checkbox {
-    width: 1.5rem;
-    height: 1.5rem;
+    width: 1.35rem;
+    height: 1.35rem;
     border: 1.5px solid #0F6E56;
     border-radius: 5px;
     flex-shrink: 0;
@@ -296,9 +395,9 @@
   }
 
   .task-text {
-    font-size: 1.08rem;
+    font-size: 1.05rem;
     font-weight: 600;
-    line-height: 1.45;
+    line-height: 1.38;
     color: #1F1D19;
     word-break: break-word;
   }
@@ -317,7 +416,7 @@
   .task-card.completed .task-checkbox::after {
     content: "✓";
     color: #fff;
-    font-size: 0.9rem;
+    font-size: 0.8rem;
     font-weight: bold;
     line-height: 1;
   }
@@ -328,14 +427,14 @@
   }
 
   .task-delete {
-    width: 1.7rem;
-    height: 1.7rem;
+    width: 1.6rem;
+    height: 1.6rem;
     flex-shrink: 0;
     border: none;
     background: none;
     color: #C9C2B2;
-    font-size: 1.4rem;
-    line-height: 1.7rem;
+    font-size: 1.3rem;
+    line-height: 1.6rem;
     text-align: center;
     cursor: pointer;
     border-radius: 50%;
@@ -346,7 +445,6 @@
     color: #8A8578;
   }
 
-  /* 占位提示：行尾弹性区，卡片越多越窄、文字随之右移 */
   .empty-state {
     order: 3;
     flex: 1;
@@ -356,7 +454,7 @@
     align-items: center;
     justify-content: center;
     gap: 0.1rem;
-    padding: 0.5rem;
+    padding: 0.4rem;
     border: 1.5px dashed #E0DBCB;
     border-radius: 11px;
     color: #BFB9AA;
@@ -364,7 +462,7 @@
   }
 
   .empty-state .text {
-    font-size: 0.92rem;
+    font-size: 0.88rem;
     font-weight: 600;
     letter-spacing: 0.08em;
     line-height: 1.6;
@@ -372,18 +470,19 @@
 
   .clear-btn {
     display: none;
-    margin: 0.4rem auto 0;
-    padding: 0.4rem 1.3rem;
+    margin: 0.3rem auto 0;
+    padding: 0.32rem 1.2rem;
     border: 1px solid #C9C2B2;
     border-radius: 8px;
     background: none;
     color: #8A8578;
-    font-size: 0.82rem;
+    font-size: 0.8rem;
     font-family: inherit;
     letter-spacing: 0.1em;
     cursor: pointer;
     -webkit-appearance: none;
     appearance: none;
+    flex: none;
   }
 
   .clear-btn:active {
@@ -394,16 +493,364 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-top: 0.4rem;
-    padding-top: 0.35rem;
+    margin-top: 0.32rem;
+    padding-top: 0.28rem;
     border-top: 1px dashed #E4DFD3;
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     font-weight: 500;
     color: #B5AFA1;
     letter-spacing: 0.04em;
+    flex: none;
   }
 
-  /* ===== 作战图区（弹性填充剩余空间，SVG 等比缩放） ===== */
+  /* -- 中：当前待办 -- */
+  .inbox-section {
+    display: flex;
+    flex-direction: column;
+    flex: 1.05;
+    min-height: 0;
+  }
+
+  .inbox-clear-done {
+    border: 1px solid #C9C2B2;
+    border-radius: 8px;
+    background: none;
+    color: #8A8578;
+    font-size: 0.78rem;
+    font-family: inherit;
+    letter-spacing: 0.06em;
+    padding: 0.28rem 0.85rem;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+    flex-shrink: 0;
+  }
+
+  .inbox-clear-done:active {
+    background: #F0EDE3;
+  }
+
+  .inbox-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 0.42rem 0.85rem 0.45rem;
+  }
+
+  .inbox-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 0.35rem;
+  }
+
+  .inbox-empty {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #BFB9AA;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+  }
+
+  .inbox-item {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    border: 1.5px solid #E4DFD3;
+    border-radius: 9px;
+    padding: 0.34rem 0.5rem;
+    background: #FDFCF9;
+    flex: 1 1 auto;
+    min-width: 42%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .inbox-check {
+    width: 1.3rem;
+    height: 1.3rem;
+    border: 1.5px solid #C9C2B2;
+    border-radius: 5px;
+    flex-shrink: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .inbox-item.done .inbox-check {
+    background: #0F6E56;
+    border-color: #0F6E56;
+  }
+
+  .inbox-item.done .inbox-check::after {
+    content: "✓";
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: bold;
+    line-height: 1;
+  }
+
+  .inbox-text {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.98rem;
+    font-weight: 600;
+    color: #1F1D19;
+    word-break: break-word;
+    line-height: 1.35;
+  }
+
+  .inbox-item.done .inbox-text {
+    text-decoration: line-through;
+    color: #B5AFA1;
+  }
+
+  .inbox-move,
+  .inbox-del {
+    width: 1.7rem;
+    height: 1.7rem;
+    flex-shrink: 0;
+    border: none;
+    background: none;
+    border-radius: 50%;
+    cursor: pointer;
+    line-height: 1.7rem;
+    text-align: center;
+  }
+
+  .inbox-move {
+    color: #0F6E56;
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+
+  .inbox-del {
+    color: #C9C2B2;
+    font-size: 1.25rem;
+  }
+
+  .inbox-move:active,
+  .inbox-del:active {
+    background: #F0EDE3;
+  }
+
+  /* -- 下：我的一天 -- */
+  .day-section {
+    display: flex;
+    flex-direction: column;
+    flex: 1.05;
+    min-height: 0;
+  }
+
+  .day-hint {
+    font-size: 0.74rem;
+    font-weight: 500;
+    color: #B5AFA1;
+    letter-spacing: 0.06em;
+  }
+
+  .day-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 0.42rem 0.85rem 0.45rem;
+  }
+
+  .day-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    position: relative;
+    padding: 0.1rem 0.1rem 0.1rem 1.6rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
+  }
+
+  .day-list::before {
+    content: "";
+    position: absolute;
+    left: 0.62rem;
+    top: 0.6rem;
+    bottom: 0.6rem;
+    width: 2px;
+    border-radius: 1px;
+    background: #E4DFD3;
+  }
+
+  .day-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    border: 1.5px solid #E4DFD3;
+    border-radius: 9px;
+    padding: 0.3rem 0.55rem;
+    background: #FDFCF9;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .day-item::before {
+    content: "";
+    position: absolute;
+    left: -1.26rem;
+    top: 50%;
+    width: 0.68rem;
+    height: 0.68rem;
+    margin-top: -0.34rem;
+    border-radius: 50%;
+    background: #FDFCF9;
+    border: 2.5px solid #0F6E56;
+    box-sizing: border-box;
+  }
+
+  .day-item:active {
+    background: #F4F1E8;
+  }
+
+  .day-time {
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: #0F6E56;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .day-item.overdue .day-time {
+    color: #C0392B;
+  }
+
+  .day-item.overdue::before {
+    border-color: #C0392B;
+  }
+
+  .day-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
+  .day-label {
+    font-size: 0.96rem;
+    font-weight: 600;
+    color: #1F1D19;
+    word-break: break-word;
+    line-height: 1.3;
+  }
+
+  .day-tip {
+    font-size: 0.68rem;
+    font-weight: 500;
+    color: #B5AFA1;
+    letter-spacing: 0.02em;
+    line-height: 1.35;
+    word-break: break-word;
+  }
+
+  .day-item.done {
+    opacity: 0.6;
+    background: #F7F5EF;
+  }
+
+  .day-item.done::before {
+    border-color: #C9C2B2;
+    background: #C9C2B2;
+  }
+
+  .day-item.done .day-time {
+    color: #B5AFA1;
+  }
+
+  .day-item.done .day-label {
+    text-decoration: line-through;
+    color: #B5AFA1;
+  }
+
+  .day-item.done .day-tip {
+    color: #D3CDC0;
+  }
+
+  .day-add {
+    display: flex;
+    gap: 0.35rem;
+    margin-top: 0.35rem;
+    flex: none;
+  }
+
+  .day-time-input {
+    width: 5.2rem;
+    height: 2.3rem;
+    border: 1.5px solid #C9C2B2;
+    border-radius: 9px;
+    padding: 0 0.55rem;
+    font-size: 0.98rem;
+    font-family: inherit;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+    background: #fff;
+    color: #1F1D19;
+    flex-shrink: 0;
+  }
+
+  .day-time-input:focus {
+    border-color: #0F6E56;
+  }
+
+  .day-time-input::placeholder {
+    color: #BFB9AA;
+  }
+
+  .day-label-input {
+    flex: 1;
+    min-width: 0;
+    height: 2.3rem;
+    border: 1.5px solid #C9C2B2;
+    border-radius: 9px;
+    padding: 0 0.65rem;
+    font-size: 0.98rem;
+    font-family: inherit;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+    background: #fff;
+    color: #1F1D19;
+  }
+
+  .day-label-input:focus {
+    border-color: #0F6E56;
+  }
+
+  .day-label-input::placeholder {
+    color: #BFB9AA;
+  }
+
+  .day-add-btn {
+    width: 2.3rem;
+    height: 2.3rem;
+  }
+
+  /* ===== 视图二：作战地图（整屏） ===== */
+  .war-page {
+    display: flex;
+    flex-direction: column;
+  }
+
   .war-card {
     flex: 1;
     min-height: 0;
@@ -424,7 +871,7 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.45rem 0.9rem;
+    padding: 0.42rem 0.9rem;
     background: #FBF9F4;
     border-bottom: 1px dashed #E4DFD3;
     font-size: 0.86rem;
@@ -463,7 +910,6 @@
     padding: 0.45rem 0.7rem 0.5rem;
   }
 
-  /* 五个阶段：两列网格，充分利用竖屏宽度 */
   .war-grid {
     flex: 1;
     min-height: 0;
@@ -476,10 +922,10 @@
   .phase {
     border-radius: 10px;
     border: 1px solid;
-    padding: 0.4rem 0.55rem 0.42rem;
+    padding: 0.45rem 0.6rem 0.46rem;
     display: flex;
     flex-direction: column;
-    gap: 0.1rem;
+    gap: 0.12rem;
     overflow: hidden;
   }
 
@@ -494,29 +940,29 @@
 
   .phase .ph-week {
     font-weight: 700;
-    font-size: 0.82rem;
+    font-size: 0.84rem;
     white-space: nowrap;
   }
 
   .phase .ph-date {
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     font-weight: 500;
     white-space: nowrap;
   }
 
   .phase .ph-title {
     font-weight: 700;
-    font-size: 0.95rem;
-    margin-top: 0.05rem;
+    font-size: 0.98rem;
+    margin-top: 0.08rem;
   }
 
   .phase .ph-line {
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     font-weight: 500;
     line-height: 1.38;
   }
 
-  /* 阶段配色（沿用原 SVG） */
+  /* 阶段配色 */
   .p-blue   { background: #E6F1FB; border-color: #85B7EB; }
   .p-blue   .ph-week, .p-blue   .ph-title { color: #0C447C; }
   .p-blue   .ph-date, .p-blue   .ph-line  { color: #185FA5; }
@@ -533,14 +979,12 @@
   .p-purple .ph-week, .p-purple .ph-title { color: #3C3489; }
   .p-purple .ph-date, .p-purple .ph-line  { color: #534AB7; }
 
-  /* 当前所处阶段高亮 */
   .phase.active { border-width: 2px; box-shadow: inset 0 0 0 1px rgba(31, 29, 25, 0.06); }
   .phase.active .ph-week::after {
     content: " · 当前";
     font-weight: 700;
   }
 
-  /* 里程碑：一行四个 */
   .war-ms-label {
     font-size: 0.76rem;
     font-weight: 600;
@@ -559,24 +1003,24 @@
   .ms {
     border-radius: 10px;
     border: 1px solid;
-    padding: 0.3rem 0.25rem 0.32rem;
+    padding: 0.32rem 0.25rem 0.34rem;
     text-align: center;
   }
 
   .ms .ms-tag {
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     font-weight: 700;
     letter-spacing: 0.08em;
   }
 
   .ms .ms-name {
-    font-size: 0.82rem;
+    font-size: 0.84rem;
     font-weight: 700;
     margin-top: 0.1rem;
   }
 
   .ms .ms-when {
-    font-size: 0.7rem;
+    font-size: 0.72rem;
     margin-top: 0.08rem;
   }
 
@@ -592,271 +1036,519 @@
   .ms-purple { background: #EEEDFE; border-color: #AFA9EC; }
   .ms-purple .ms-tag { color: #534AB7; } .ms-purple .ms-name { color: #3C3489; } .ms-purple .ms-when { color: #534AB7; }
 
-  /* ===== iPad Air 2 横屏（视口约 1024×768）：左右分栏，一屏放下 ===== */
-  @media (orientation: landscape) {
-    .container {
-      flex-direction: row;
-      align-items: stretch;
-    }
+  /* ===== 视图三：身体训练计划 ===== */
+  .train-page {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
 
-    .focus-section {
-      width: 400px;
-      flex: none;
-    }
+  .train-card {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
 
-    .war-card {
-      flex: 1;
-      min-width: 0;
-    }
+  .train-meta {
+    font-size: 0.74rem;
+    font-weight: 500;
+    color: #B5AFA1;
+    letter-spacing: 0.06em;
+  }
 
-    /* 左栏只有 400px 宽，三卡片改回纵向堆叠 */
+  .train-body {
+    flex: 1;
+    min-height: 0;
+    padding: 0.45rem 0.85rem 0.55rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .train-notice {
+    border-left: 4px solid #D18B47;
+    background: #FFF8ED;
+    border-radius: 0 8px 8px 0;
+    padding: 0.4rem 0.6rem;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: #7A4A19;
+    line-height: 1.4;
+    flex: none;
+  }
+
+  .train-notice strong {
+    color: #7A4A19;
+  }
+
+  .train-table-wrap {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .train-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 0.74rem;
+    line-height: 1.35;
+  }
+
+  .train-table th {
+    background: #E7F1F3;
+    color: #173F4B;
+    font-weight: 700;
+    text-align: left;
+    padding: 0.3rem 0.45rem;
+    border: 1px solid #AAC4CB;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+
+  .train-table td {
+    vertical-align: top;
+    padding: 0.28rem 0.45rem;
+    border: 1px solid #C9D6DA;
+    color: #1F2933;
+  }
+
+  .train-table tr:nth-child(even) td {
+    background: #F8FBFB;
+  }
+
+  .train-t-time {
+    width: 12%;
+    font-weight: 700;
+    color: #173F4B;
+    white-space: nowrap;
+  }
+
+  .train-t-item {
+    width: 19%;
+    font-weight: 700;
+  }
+
+  .train-t-breath {
+    width: 24%;
+  }
+
+  .train-t-key {
+    width: 45%;
+  }
+
+  .train-t-small {
+    font-size: 0.62rem;
+    color: #52616B;
+    font-weight: 500;
+  }
+
+  /* ===== iPad 竖屏（768×1024）：三行堆叠自然适配，三件事卡片转纵向 ===== */
+  @media (orientation: portrait) {
     .task-list {
       flex-direction: column;
       overflow-y: auto;
     }
 
     .empty-state {
-      padding: 0.9rem 0.5rem;
-    }
-  }
-
-  /* 小屏横屏（应急兜底）：收窄左栏 */
-  @media (orientation: landscape) and (max-width: 900px) {
-    .focus-section {
-      width: 320px;
+      padding: 0.5rem;
     }
   }
 </style>
 </head>
 <body>
-<div class="container">
+<div class="shell">
 
-  <!-- ===== 今日聚焦（顶部，原始文案：聚 焦 / 聚焦当下 · 一小时三件事） ===== -->
-  <section class="card focus-section">
-    <div class="focus-header">
-      <div class="focus-spacer"></div>
-      <div class="focus-center">
-        <div class="focus-brand">聚 焦</div>
-        <div class="focus-slogan">聚焦当下 · 一小时三件事 <span class="focus-rule">做完一件，才许加一件</span></div>
-      </div>
-      <div class="focus-side">
-        <div class="focus-clock" id="clock">--:--</div>
-        <span id="syncStatus" class="sync-status">连接中…</span>
-      </div>
-    </div>
+  <div class="carousel" id="carousel">
 
-    <div class="focus-body">
-      <div class="input-section">
-        <input
-          type="text"
-          class="input-field"
-          id="inputField"
-          placeholder="输入要聚焦的事…"
-          maxlength="50"
-          autocomplete="off"
-        >
-        <button class="add-btn" id="addBtn">+</button>
-      </div>
+    <!-- ===== 视图一：聚焦三件事 ===== -->
+    <section class="view">
+      <div class="page focus-page">
 
-      <div class="counter-bar">
-        <span id="counterText">0 / 3</span>
-        <div class="counter-dots" id="counterDots">
-          <div class="dot"></div>
-          <div class="dot"></div>
-          <div class="dot"></div>
-        </div>
-      </div>
-
-      <div class="task-list" id="taskList">
-        <div class="empty-state" id="emptyState">
-          <div class="text">还没想好要聚焦什么？</div>
-          <div class="text">写下来，专注去做。</div>
-        </div>
-      </div>
-
-      <button class="clear-btn" id="clearBtn">清空全部</button>
-
-      <div class="focus-foot">
-        <span>点击事项 = 完成 · 再点一下 = 恢复</span>
-        <span>一小时 · 三件事</span>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===== 作战图（挂图海报，纯静态展示） ===== -->
-  <section class="card war-card">
-    <div class="card-head">
-      <div class="card-title"><span class="dot" style="background:#0F6E56"></span>无人值守小卖部 1.0 作战地图</div>
-      <div class="war-meta">
-        <span>作战周期 · 9 周</span>
-        <span>2026.8.24 → 10.24</span>
-      </div>
-    </div>
-    <div class="war-progress">
-      <span id="warWeekLabel" class="week">当前 · 第 1 周</span>
-      <div class="bar"><div class="fill" id="warWeekBar" style="width:2%"></div></div>
-      <span id="warProgressText">2%</span>
-    </div>
-    <div class="war-body">
-      <div class="war-grid">
-
-        <div class="phase p-blue" id="phase1">
-          <div class="ph-head">
-            <span class="ph-week">W1-W2</span>
-            <span class="ph-date">8.24 - 9.5</span>
+        <!-- 上：三件事 -->
+        <section class="card focus-section">
+          <div class="focus-header">
+            <div class="focus-spacer"></div>
+            <div class="focus-center">
+              <div class="focus-brand">聚 焦</div>
+              <div class="focus-slogan">聚焦当下 · 一小时三件事 <span class="focus-rule">做完一件，才许加一件</span></div>
+            </div>
+            <div class="focus-side">
+              <div class="focus-clock" id="clock">--:--</div>
+              <span id="syncStatus" class="sync-status">连接中…</span>
+            </div>
           </div>
-          <div class="ph-title">① 确定最小产品闭环</div>
-          <div class="ph-line">只选 1 个虚拟服务品类，跑通最小闭环</div>
-          <div class="ph-line">需求发现→产品方案→定价→测试上架→人工交付</div>
-        </div>
 
-        <div class="phase p-blue" id="phase2">
-          <div class="ph-head">
-            <span class="ph-week">W1-W2</span>
-            <span class="ph-date">与阶段①并行</span>
-          </div>
-          <div class="ph-title">② 调研 + 工具 PoC 并行</div>
-          <div class="ph-line">产品方向清单·平台合规矩阵·数据来源清单·竞品价格表</div>
-          <div class="ph-line">自动化工具候选·小型自动化样例</div>
-        </div>
+          <div class="focus-body">
+            <div class="input-section">
+              <input
+                type="text"
+                class="input-field"
+                id="inputField"
+                placeholder="输入要聚焦的事…"
+                maxlength="50"
+                autocomplete="off"
+              >
+              <button class="add-btn" id="addBtn">+</button>
+            </div>
 
-        <div class="phase p-green span2" id="phase3">
-          <div class="ph-head">
-            <span class="ph-week">W3-W6</span>
-            <span class="ph-date">9.7 - 10.3</span>
-          </div>
-          <div class="ph-title">③ 构建 MVP 自动化生产线</div>
-          <div class="ph-line">优先自动化：数据采集 · 需求分析 · 产品方案生成 · 经营看板</div>
-          <div class="ph-line">谨慎自动化：上架 · 引流 · 客服（先人工审核）</div>
-        </div>
+            <div class="counter-bar">
+              <span id="counterText">0 / 3</span>
+              <div class="counter-dots" id="counterDots">
+                <div class="dot"></div>
+                <div class="dot"></div>
+                <div class="dot"></div>
+              </div>
+            </div>
 
-        <div class="phase p-orange" id="phase4">
-          <div class="ph-head">
-            <span class="ph-week">W7-W8</span>
-            <span class="ph-date">10.5 - 10.17</span>
-          </div>
-          <div class="ph-title">④ 优化</div>
-          <div class="ph-line">依据真实数据优化产品·价格·交付流程</div>
-          <div class="ph-line">以及自动化节点，而非单纯优化工具</div>
-        </div>
+            <div class="task-list" id="taskList">
+              <div class="empty-state" id="emptyState">
+                <div class="text">还没想好要聚焦什么？</div>
+                <div class="text">写下来，专注去做。</div>
+              </div>
+            </div>
 
-        <div class="phase p-purple" id="phase5">
-          <div class="ph-head">
-            <span class="ph-week">W9</span>
-            <span class="ph-date">10.19 - 10.24</span>
+            <button class="clear-btn" id="clearBtn">清空全部</button>
+
+            <div class="focus-foot">
+              <span>点击事项 = 完成 · 再点一下 = 恢复</span>
+              <span>一小时 · 三件事</span>
+            </div>
           </div>
-          <div class="ph-title">⑤ 项目复盘</div>
-          <div class="ph-line">复盘整体执行情况，对照硬指标</div>
-          <div class="ph-line">判断：继续 / 收缩 / 换方向 / 放弃</div>
-        </div>
+        </section>
+
+        <!-- 中：当前待办 -->
+        <section class="card inbox-section">
+          <div class="card-head">
+            <div class="card-title"><span class="dot" style="background:#C9A227"></span>当前待办<span class="card-motto">清空杂念，方得专注</span></div>
+            <button class="inbox-clear-done" id="inboxClearDone">清空已完成</button>
+          </div>
+          <div class="inbox-body">
+            <div class="input-section">
+              <input
+                type="text"
+                class="input-field"
+                id="inboxInput"
+                placeholder="想到什么就记下来…"
+                maxlength="80"
+                autocomplete="off"
+              >
+              <button class="add-btn" id="inboxAddBtn">+</button>
+            </div>
+            <div class="inbox-list" id="inboxList">
+              <div class="inbox-empty" id="inboxEmpty">脑子里冒出来的事，先放这儿</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 下：我的一天 -->
+        <section class="card day-section">
+          <div class="card-head">
+            <div class="card-title"><span class="dot" style="background:#0F6E56"></span>我的一天<span class="card-motto">日日坚持，节律自成</span></div>
+            <span class="day-hint">点击已办 · 每天重置</span>
+          </div>
+          <div class="day-body">
+            <div class="day-list" id="dayList"></div>
+            <div class="day-add">
+              <input type="text" class="day-time-input" id="dayTimeInput" placeholder="时间 HH:MM" maxlength="5" autocomplete="off">
+              <input type="text" class="day-label-input" id="dayLabelInput" placeholder="要培养的习惯…" maxlength="30" autocomplete="off">
+              <button class="add-btn day-add-btn" id="dayAddBtn">+</button>
+            </div>
+          </div>
+        </section>
 
       </div>
+    </section>
 
-      <div class="war-ms-label">硬里程碑 · 到点对照</div>
-      <div class="war-ms">
-        <div class="ms ms-red">
-          <div class="ms-tag">M1</div>
-          <div class="ms-name">第一单到手</div>
-          <div class="ms-when">第 2 周末 · 最硬指标</div>
-        </div>
-        <div class="ms ms-green">
-          <div class="ms-tag">M2</div>
-          <div class="ms-name">MVP 自动化上线</div>
-          <div class="ms-when">第 6 周末</div>
-        </div>
-        <div class="ms ms-orange">
-          <div class="ms-tag">M3</div>
-          <div class="ms-name">数据驱动优化</div>
-          <div class="ms-when">第 8 周末</div>
-        </div>
-        <div class="ms ms-purple">
-          <div class="ms-tag">M4</div>
-          <div class="ms-name">复盘决策</div>
-          <div class="ms-when">第 9 周末</div>
-        </div>
+    <!-- ===== 视图二：项目作战地图 ===== -->
+    <section class="view">
+      <div class="page war-page">
+        <section class="card war-card">
+          <div class="card-head">
+            <div class="card-title"><span class="dot" style="background:#0F6E56"></span>无人值守小卖部 1.0 作战地图</div>
+            <div class="war-meta">
+              <span>作战周期 · 9 周</span>
+              <span>2026.8.24 → 10.24</span>
+            </div>
+          </div>
+          <div class="war-progress">
+            <span id="warWeekLabel" class="week">当前 · 第 1 周</span>
+            <div class="bar"><div class="fill" id="warWeekBar" style="width:2%"></div></div>
+            <span id="warProgressText">2%</span>
+          </div>
+          <div class="war-body">
+            <div class="war-grid">
+
+              <div class="phase p-blue" id="phase1">
+                <div class="ph-head">
+                  <span class="ph-week">W1-W2</span>
+                  <span class="ph-date">8.24 - 9.5</span>
+                </div>
+                <div class="ph-title">① 确定最小产品闭环</div>
+                <div class="ph-line">只选 1 个虚拟服务品类，跑通最小闭环</div>
+                <div class="ph-line">需求发现→产品方案→定价→测试上架→人工交付</div>
+              </div>
+
+              <div class="phase p-blue" id="phase2">
+                <div class="ph-head">
+                  <span class="ph-week">W1-W2</span>
+                  <span class="ph-date">与阶段①并行</span>
+                </div>
+                <div class="ph-title">② 调研 + 工具 PoC 并行</div>
+                <div class="ph-line">产品方向清单·平台合规矩阵·数据来源清单·竞品价格表</div>
+                <div class="ph-line">自动化工具候选·小型自动化样例</div>
+              </div>
+
+              <div class="phase p-green span2" id="phase3">
+                <div class="ph-head">
+                  <span class="ph-week">W3-W6</span>
+                  <span class="ph-date">9.7 - 10.3</span>
+                </div>
+                <div class="ph-title">③ 构建 MVP 自动化生产线</div>
+                <div class="ph-line">优先自动化：数据采集 · 需求分析 · 产品方案生成 · 经营看板</div>
+                <div class="ph-line">谨慎自动化：上架 · 引流 · 客服（先人工审核）</div>
+              </div>
+
+              <div class="phase p-orange" id="phase4">
+                <div class="ph-head">
+                  <span class="ph-week">W7-W8</span>
+                  <span class="ph-date">10.5 - 10.17</span>
+                </div>
+                <div class="ph-title">④ 优化</div>
+                <div class="ph-line">依据真实数据优化产品·价格·交付流程</div>
+                <div class="ph-line">以及自动化节点，而非单纯优化工具</div>
+              </div>
+
+              <div class="phase p-purple" id="phase5">
+                <div class="ph-head">
+                  <span class="ph-week">W9</span>
+                  <span class="ph-date">10.19 - 10.24</span>
+                </div>
+                <div class="ph-title">⑤ 项目复盘</div>
+                <div class="ph-line">复盘整体执行情况，对照硬指标</div>
+                <div class="ph-line">判断：继续 / 收缩 / 换方向 / 放弃</div>
+              </div>
+
+            </div>
+
+            <div class="war-ms-label">硬里程碑 · 到点对照</div>
+            <div class="war-ms">
+              <div class="ms ms-red">
+                <div class="ms-tag">M1</div>
+                <div class="ms-name">第一单到手</div>
+                <div class="ms-when">第 2 周末 · 最硬指标</div>
+              </div>
+              <div class="ms ms-green">
+                <div class="ms-tag">M2</div>
+                <div class="ms-name">MVP 自动化上线</div>
+                <div class="ms-when">第 6 周末</div>
+              </div>
+              <div class="ms ms-orange">
+                <div class="ms-tag">M3</div>
+                <div class="ms-name">数据驱动优化</div>
+                <div class="ms-when">第 8 周末</div>
+              </div>
+              <div class="ms ms-purple">
+                <div class="ms-tag">M4</div>
+                <div class="ms-name">复盘决策</div>
+                <div class="ms-when">第 9 周末</div>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
-    </div>
-  </section>
+    </section>
+
+    <!-- ===== 视图三：身体训练计划 ===== -->
+    <section class="view">
+      <div class="page train-page">
+        <section class="card train-card">
+          <div class="card-head">
+            <div class="card-title"><span class="dot" style="background:#1F5F73"></span>身体训练计划<span class="card-motto">腰椎稳定 · 呼吸为纲</span></div>
+            <span class="train-meta">试行 7 天 · 固定时刻表</span>
+          </div>
+          <div class="train-body">
+            <div class="train-notice"><strong>执行原则：</strong>三个呼吸时段各预留 30 分钟，但不追求大幅度或用力扩张。呼吸应轻柔、安静、舒适；六项动作每天只做一轮，臀桥每周 3-4 次。背景音乐：<strong>《花香流水间》</strong>，低音量循环播放，时间到自动停止。</div>
+            <div class="train-table-wrap">
+              <table class="train-table">
+                <thead>
+                  <tr><th class="train-t-time">时间</th><th class="train-t-item">项目</th><th class="train-t-breath">呼吸方式</th><th class="train-t-key">动作要点与注意事项</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td class="train-t-time">09:00-09:30</td><td class="train-t-item">90/90 靠墙呼吸<br>+ 360 度横膈膜呼吸</td><td>下肋骨向两侧、后侧柔和扩张，呼气自然回落。</td><td>不吸满、不推肚子、不憋气；肩颈和下颌放松，腰部不要被压死。</td></tr>
+                  <tr><td class="train-t-time">10:00-10:05</td><td class="train-t-item">墙面站姿重建</td><td>小幅度自然呼吸。</td><td>胸廓、腹部、骨盆上下叠放；不挺胸、不夹臀、不把腰向前顶。</td></tr>
+                  <tr><td class="train-t-time">11:00-11:10</td><td class="train-t-item">McGill 改良卷腹</td><td>吸气和呼气自然，不憋气。</td><td>头肩只抬一点；腹部轻度参与。脖子累时降低抬头高度或停止。</td></tr>
+                  <tr><td class="train-t-time">12:00-12:10</td><td class="train-t-item">腰腹与髋前侧恢复</td><td>自然呼吸。</td><td>放松腹直肌、腹斜肌、腹横肌，不持续收腹；腰后侧只做轻柔活动。髂腰肌、股直肌可做小幅度弓步伸展，骨盆中立。按摩避开腹部、脊柱正中和明显疼痛点。</td></tr>
+                  <tr><td class="train-t-time">13:00-13:30</td><td class="train-t-item">360 度横膈膜呼吸</td><td>舒适的小幅度下肋骨呼吸。</td><td>这是重置时段，不追加 McGill 三大项或臀桥。</td></tr>
+                  <tr><td class="train-t-time">14:00-14:10</td><td class="train-t-item">膝支撑侧桥</td><td>抬起时呼气，保持时自然呼吸。</td><td>肘在肩膀正下方；肩痛、肘痛或腰塌时减时或停止。</td></tr>
+                  <tr><td class="train-t-time">15:00-15:10</td><td class="train-t-item">颈肩胸恢复</td><td>自然呼吸。</td><td>放松上斜方肌、提肩胛肌、胸大肌和胸小肌。做小幅度侧颈伸展、肩胛活动和门框胸肌伸展。不拉头，不按压脖子前方或喉咙。</td></tr>
+                  <tr><td class="train-t-time">16:00-16:10</td><td class="train-t-item">鸟狗式</td><td>伸手脚时呼气，收回时吸气。</td><td>先稳定骨盆；支撑手腕或肩膀不适时改为只伸腿或停止。</td></tr>
+                  <tr><td class="train-t-time">17:00-17:10</td><td class="train-t-item">久坐后全身恢复</td><td>自然呼吸。</td><td>先轻松走动 1-2 分钟，再轻柔活动腰侧、髋部和肩胛骨。按摩只用轻压力，不按脊柱正中、喉咙前方或引起麻痛的区域。</td></tr>
+                  <tr><td class="train-t-time">18:00-18:10</td><td class="train-t-item">臀桥<br><span class="train-t-small">每周 3-4 次</span></td><td>抬臀时呼气，落下时吸气。</td><td>臀部发力，不要用腰向上顶；腰先酸痛时降低幅度或停止。</td></tr>
+                  <tr><td class="train-t-time">19:00-19:10</td><td class="train-t-item">晚间放松与检查</td><td>自然呼吸。</td><td>放松腹部和肩颈，不为了保护腰一直收紧。可轻揉腰侧、臀部、上斜方肌或胸前肌肉，避开脊柱正中、喉咙前方和麻痛区域。</td></tr>
+                  <tr><td class="train-t-time">20:00-20:30</td><td class="train-t-item">360 度横膈膜呼吸</td><td>更轻、更慢，以放松为目标。</td><td>睡前不做强力吸气；头晕、气短、喉咙紧或腰痛加重时停止。</td></tr>
+                  <tr><td class="train-t-time">21:00</td><td class="train-t-item">当日记录与放松</td><td>自然呼吸。</td><td>记录腰痛、腰塌感、走路最长时间、腿部麻弱和训练反应。</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="page-dots" id="pageDots">
+    <div class="page-dot active" data-i="0"></div>
+    <div class="page-dot" data-i="1"></div>
+    <div class="page-dot" data-i="2"></div>
+  </div>
 
 </div>
+
+<div class="toast" id="toast"></div>
 
 <script>
 (function() {
   "use strict";
 
-  /* ===== 作战图：当前周进度（纯展示，按日期自动推算） ===== */
-
-  // 作战起点 2026-08-24，每周一为一周起点，共 9 周
-  var WAR_START = Date.UTC(2026, 7, 24); // 2026-08-24
-  var WEEK_MS = 7 * 24 * 3600 * 1000;
-  var TOTAL_WEEKS = 9;
-
-  function updateWarProgress() {
-    var now = new Date();
-    var day = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-    var idx = Math.floor((day - WAR_START) / WEEK_MS);
-    if (idx < 0) idx = 0;
-    if (idx >= TOTAL_WEEKS) idx = TOTAL_WEEKS - 1;
-    var week = idx + 1;
-
-    // 按天连续推进：已过去时间 / 总周期，进度条与右侧比例同步走
-    var totalMs = TOTAL_WEEKS * WEEK_MS;
-    var pct = Math.round(((day - WAR_START) / totalMs) * 100);
-    if (pct < 0) pct = 0;
-    if (pct > 100) pct = 100;
-
-    var label = document.getElementById("warWeekLabel");
-    var bar = document.getElementById("warWeekBar");
-    var text = document.getElementById("warProgressText");
-    if (label) label.textContent = "当前 · 第 " + week + " 周";
-    if (bar) bar.style.width = pct + "%";
-    if (text) text.textContent = pct + "%";
-
-    // 高亮当前所处阶段：W1-2→①②，W3-6→③，W7-8→④，W9→⑤
-    var phaseId = week <= 2 ? "phase1" : week <= 6 ? "phase3" : week <= 8 ? "phase4" : "phase5";
-    var ids = ["phase1", "phase2", "phase3", "phase4", "phase5"];
-    for (var i = 0; i < ids.length; i++) {
-      var el = document.getElementById(ids[i]);
-      if (el) el.className = el.className.replace(/\s*active/g, "");
-    }
-    var cur = document.getElementById(phaseId);
-    if (cur) cur.className += " active";
-    if (week <= 2) {
-      var p2 = document.getElementById("phase2");
-      if (p2) p2.className += " active"; // ①②并行
-    }
-  }
-
-  updateWarProgress();
-  setInterval(updateWarProgress, 3600000); // 挂墙长期开着：每小时自查一次，跨天自动推进
-
-  /* ===== 云同步（今日三件事） ===== */
+  /* ===================================================== */
+  /* 常量与工具                                              */
+  /* ===================================================== */
 
   var MAX_TASKS = 3;
   var POLL_MS = 2500;
+  var ROTATE_MS = 3 * 60 * 1000;   // 轮换间隔：3 分钟
+  var IDLE_MS = 2 * 60 * 1000;     // 无操作满 2 分钟才恢复轮换
+  var N_VIEWS = 3;
 
-  var inputField = document.getElementById("inputField");
-  var addBtn = document.getElementById("addBtn");
-  var taskList = document.getElementById("taskList");
-  var emptyState = document.getElementById("emptyState");
-  var counterText = document.getElementById("counterText");
-  var counterDots = document.getElementById("counterDots");
-  var clearBtn = document.getElementById("clearBtn");
-  var syncStatus = document.getElementById("syncStatus");
-
-  // 房间码：默认 focus1，可用 ?r=xxx 区分多个清单
-  var m = location.search.match(/[?&]r=([a-zA-Z0-9_]+)/);
-  var ROOM = m ? m[1].toLowerCase() : "focus1";
-
-  // API 地址沿用页面自带查询参数（含访问令牌），再补充 r 参数
-  var apiParams = location.search.replace(/^\?/, "");
-  if (!/(^|&)r=/.test(apiParams)) {
-    apiParams = (apiParams ? apiParams + "&" : "") + "r=" + ROOM;
+  function pad(n) {
+    return n < 10 ? "0" + n : "" + n;
   }
-  var API = "/api/state?" + apiParams;
 
-  var state = { v: 0, tasks: [] };
-  var lastRendered = "";
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  // 本地时区日期键 YYYY-MM-DD
+  function dateKey(d) {
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+
+  // 当前时间 HH:MM
+  function nowHHMM() {
+    var n = new Date();
+    return pad(n.getHours()) + ":" + pad(n.getMinutes());
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var el = document.getElementById("toast");
+    el.textContent = msg;
+    el.className = "toast show";
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() { el.className = "toast"; }, 2200);
+  }
+
+  /* ===================================================== */
+  /* 走马灯：轮换 / 滑动 / 圆点 / 输入保护                       */
+  /* ===================================================== */
+
+  var carousel = document.getElementById("carousel");
+  var pageDots = document.getElementById("pageDots");
+  var cur = 0;
+  var lastInteract = Date.now();
+  var lastRotate = Date.now();
+
+  function updateDots() {
+    var dots = pageDots.children;
+    for (var i = 0; i < dots.length; i++) {
+      dots[i].className = "page-dot" + (i === cur ? " active" : "");
+    }
+  }
+
+  // user=true 表示用户主动切换（重置空闲与轮换计时）
+  function goTo(i, user) {
+    cur = ((i % N_VIEWS) + N_VIEWS) % N_VIEWS;
+    carousel.style.transform = "translateX(-" + (cur * 100) + "%)";
+    updateDots();
+    var ae = document.activeElement;
+    if (ae && ae.blur) ae.blur(); // 切页后收起输入焦点，避免隐藏页里的输入框还占据焦点
+    if (user) {
+      lastInteract = Date.now();
+      lastRotate = Date.now();
+    }
+  }
+
+  function isInputFocused() {
+    var el = document.activeElement;
+    if (!el) return false;
+    var tag = el.tagName ? el.tagName.toLowerCase() : "";
+    return tag === "input" || tag === "textarea" || el.isContentEditable;
+  }
+
+  // 每秒自查：无输入聚焦 + 空闲满 2 分钟 + 距上次轮换满 3 分钟 → 切下一页
+  function tick() {
+    if (!isInputFocused() &&
+        Date.now() - lastInteract >= IDLE_MS &&
+        Date.now() - lastRotate >= ROTATE_MS) {
+      goTo(cur + 1, false);
+      lastRotate = Date.now();
+    }
+    setTimeout(tick, 1000);
+  }
+
+  function markInteract() {
+    lastInteract = Date.now();
+  }
+
+  // 全局交互标记（触摸 / 点击 / 输入）
+  document.addEventListener("touchstart", function() { markInteract(); }, { passive: true });
+  document.addEventListener("click", function() { markInteract(); }, true);
+
+  // 横向滑动切页（纵向位移让位给列表滚动）
+  var tsX = 0, tsY = 0, tsT = 0;
+  document.addEventListener("touchstart", function(e) {
+    var t = e.touches[0];
+    tsX = t.clientX;
+    tsY = t.clientY;
+    tsT = Date.now();
+  }, { passive: true });
+
+  document.addEventListener("touchend", function(e) {
+    var t = e.changedTouches[0];
+    var dx = t.clientX - tsX;
+    var dy = t.clientY - tsY;
+    if (Date.now() - tsT < 600 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      goTo(cur + (dx < 0 ? 1 : -1), true);
+    }
+  }, { passive: true });
+
+  // 圆点点击切页
+  pageDots.addEventListener("click", function(e) {
+    var target = e.target;
+    if (target.getAttribute && target.getAttribute("data-i") !== null) {
+      goTo(parseInt(target.getAttribute("data-i"), 10), true);
+    }
+  });
+
+  // 输入聚焦 → 暂停轮换（tick 内检测）
+
+  /* ===================================================== */
+  /* 云同步通用模块（多房间）                                  */
+  /* ===================================================== */
+
+  // 提取 URL 自带访问令牌参数，去掉 r 避免重复
+  var apiToken = location.search.replace(/^\?/, "").split("&").filter(function(p) {
+    return p && p.indexOf("r=") !== 0;
+  }).join("&");
+
+  function apiURL(room) {
+    return "/api/state?" + (apiToken ? apiToken + "&" : "") + "r=" + room;
+  }
 
   function http(method, url, body, cb) {
     var xhr = new XMLHttpRequest();
@@ -876,98 +1568,66 @@
     }
   }
 
-  function setSync(mode) {
-    syncStatus.className = "sync-status " + (mode === "online" ? "online" : "offline");
-    if (mode === "online") {
-      syncStatus.textContent = "● 已同步";
-    } else if (mode === "saving") {
-      syncStatus.textContent = "保存中…";
-    } else if (mode === "unbound") {
-      syncStatus.textContent = "云存储未启用";
-    } else {
-      syncStatus.textContent = "○ 离线";
-    }
+  // 同步状态显示：三房间全部同步成功才显示「已同步」
+  var syncOk = { focus: false, inbox: false, day: false };
+  var syncStatus = document.getElementById("syncStatus");
+
+  function refreshSyncStatus() {
+    var all = syncOk.focus && syncOk.inbox && syncOk.day;
+    syncStatus.className = "sync-status " + (all ? "online" : "offline");
+    syncStatus.textContent = all ? "● 已同步" : "○ 离线";
   }
 
-  function push() {
-    setSync("saving");
-    http("POST", API, state, function(ok, resp) {
-      if (ok && resp && resp.ok) {
-        setSync("online");
-      } else if (resp && resp.error === "kv-unbound") {
-        setSync("unbound");
-      } else {
-        setSync("offline");
-      }
-    });
-  }
-
-  function pull() {
-    http("GET", API, null, function(ok, resp) {
-      if (!ok || !resp || resp.error) {
-        setSync(resp && resp.error === "kv-unbound" ? "unbound" : "offline");
-        return;
-      }
-      setSync("online");
-      var remoteChanged =
-        resp.v > state.v ||
-        (resp.v === state.v && JSON.stringify(resp.tasks) !== JSON.stringify(state.tasks));
-      if (remoteChanged) {
-        state = { v: resp.v, tasks: resp.tasks };
-        render();
-      } else if (resp.v < state.v) {
-        push();
-      }
-    });
-  }
-
-  function mutate() {
-    state.v = Date.now();
-    render();
-    push();
-  }
-
-  /* ===== 时钟 ===== */
-
-  function pad(n) {
-    return n < 10 ? "0" + n : "" + n;
-  }
+  /* ===================================================== */
+  /* 时钟                                                    */
+  /* ===================================================== */
 
   function updateClock() {
-    var now = new Date();
-    document.getElementById("clock").textContent = pad(now.getHours()) + ":" + pad(now.getMinutes());
+    document.getElementById("clock").textContent = nowHHMM();
   }
   updateClock();
   setInterval(updateClock, 30000);
 
-  /* ===== 渲染 ===== */
+  /* ===================================================== */
+  /* 房间一：三件事（room focus1，老格式 {v,tasks} 保留兼容）  */
+  /* ===================================================== */
 
-  function render() {
-    var snap = JSON.stringify({ v: state.v, tasks: state.tasks });
-    if (snap === lastRendered) return;
-    lastRendered = snap;
+  var inputField = document.getElementById("inputField");
+  var addBtn = document.getElementById("addBtn");
+  var taskList = document.getElementById("taskList");
+  var emptyState = document.getElementById("emptyState");
+  var counterText = document.getElementById("counterText");
+  var counterDots = document.getElementById("counterDots");
+  var clearBtn = document.getElementById("clearBtn");
+
+  var focusState = { v: 0, tasks: [] };
+  var focusLastRender = "";
+
+  function renderFocus() {
+    var tasks = focusState.tasks || [];
+    var snap = JSON.stringify({ v: focusState.v, tasks: tasks });
+    if (snap === focusLastRender) return;
+    focusLastRender = snap;
 
     var active = [], done = [], i;
-    for (i = 0; i < state.tasks.length; i++) {
-      (state.tasks[i].done ? done : active).push(state.tasks[i]);
+    for (i = 0; i < tasks.length; i++) {
+      (tasks[i].done ? done : active).push(tasks[i]);
     }
 
-    // 只清掉任务卡片，保留行尾的占位提示
     var oldCards = taskList.querySelectorAll(".task-card");
     for (i = 0; i < oldCards.length; i++) {
       if (oldCards[i].parentNode) oldCards[i].parentNode.removeChild(oldCards[i]);
     }
 
-    // 占位提示：0 件事时引导语；1-2 件事时提示余量；满 3 件时隐藏
-    if (state.tasks.length === 0) {
+    if (tasks.length === 0) {
       emptyState.innerHTML =
         '<div class="text">还没想好要聚焦什么？</div><div class="text">写下来，专注去做。</div>';
-    } else if (state.tasks.length < MAX_TASKS) {
+    } else if (tasks.length < MAX_TASKS) {
       emptyState.innerHTML =
-        '<div class="text">还可以聚焦 ' + (MAX_TASKS - state.tasks.length) + ' 件事</div>';
+        '<div class="text">还可以聚焦 ' + (MAX_TASKS - tasks.length) + ' 件事</div>';
     }
-    emptyState.style.display = state.tasks.length >= MAX_TASKS ? "none" : "flex";
-    clearBtn.style.display = state.tasks.length === 0 ? "none" : "block";
+    emptyState.style.display = tasks.length >= MAX_TASKS ? "none" : "flex";
+    clearBtn.style.display = tasks.length === 0 ? "none" : "block";
 
     var ordered = active.concat(done);
     for (i = 0; i < ordered.length; i++) {
@@ -1005,91 +1665,547 @@
       dots[i].className = "dot" + (i < active.length ? " filled" : "");
     }
 
-    var canAdd = state.tasks.length < MAX_TASKS;
+    var canAdd = tasks.length < MAX_TASKS;
     inputField.disabled = !canAdd;
     addBtn.disabled = !canAdd;
     inputField.placeholder = canAdd ? "输入要聚焦的事…" : "已有三件事，专注做完吧";
   }
 
-  /* ===== 操作 ===== */
+  function pushFocus() {
+    http("POST", apiURL("focus1"), focusState, function(ok, resp) {
+      if (ok && resp && resp.ok) {
+        syncOk.focus = true;
+      } else {
+        syncOk.focus = false;
+      }
+      refreshSyncStatus();
+    });
+  }
 
-  function addTask() {
-    var text = inputField.value.trim();
-    if (!text || state.tasks.length >= MAX_TASKS) return;
-    state.tasks.push({
-      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+  function pullFocus() {
+    http("GET", apiURL("focus1"), null, function(ok, resp) {
+      if (!ok || !resp) {
+        syncOk.focus = false;
+        refreshSyncStatus();
+        return;
+      }
+      syncOk.focus = true;
+      refreshSyncStatus();
+      var remote = resp.tasks || [];
+      var changed =
+        resp.v > focusState.v ||
+        (resp.v === focusState.v && JSON.stringify(remote) !== JSON.stringify(focusState.tasks));
+      if (changed) {
+        focusState = { v: resp.v, tasks: remote };
+        renderFocus();
+      } else if (resp.v < focusState.v) {
+        pushFocus();
+      }
+    });
+  }
+
+  function mutateFocus() {
+    focusState.v = Date.now();
+    renderFocus();
+    pushFocus();
+  }
+
+  function addFocusTask(text) {
+    focusState.tasks.push({
+      id: uid(),
       text: text,
       done: false
     });
-    inputField.value = "";
-    mutate();
+    mutateFocus();
   }
 
-  function toggleTask(id) {
-    for (var i = 0; i < state.tasks.length; i++) {
-      if (state.tasks[i].id === id) {
-        state.tasks[i].done = !state.tasks[i].done;
+  function toggleFocusTask(id) {
+    for (var i = 0; i < focusState.tasks.length; i++) {
+      if (focusState.tasks[i].id === id) {
+        focusState.tasks[i].done = !focusState.tasks[i].done;
         break;
       }
     }
-    mutate();
+    mutateFocus();
   }
 
-  function deleteTask(id) {
+  function deleteFocusTask(id) {
     var next = [];
-    for (var i = 0; i < state.tasks.length; i++) {
-      if (state.tasks[i].id !== id) next.push(state.tasks[i]);
+    for (var i = 0; i < focusState.tasks.length; i++) {
+      if (focusState.tasks[i].id !== id) next.push(focusState.tasks[i]);
     }
-    state.tasks = next;
-    mutate();
+    focusState.tasks = next;
+    mutateFocus();
   }
 
-  function clearAll() {
-    if (state.tasks.length === 0) return;
+  function clearFocusAll() {
+    if (!focusState.tasks.length) return;
     if (typeof confirm === "function" && !confirm("清空全部事项？")) return;
-    state.tasks = [];
-    mutate();
+    focusState.tasks = [];
+    mutateFocus();
   }
-
-  /* ===== 事件 ===== */
 
   addBtn.addEventListener("click", function(e) {
     e.preventDefault();
-    addTask();
+    var text = inputField.value.trim();
+    if (!text || focusState.tasks.length >= MAX_TASKS) return;
+    inputField.value = "";
+    addFocusTask(text);
   });
 
   inputField.addEventListener("keydown", function(e) {
     if (e.keyCode === 13) {
       e.preventDefault();
-      addTask();
+      addBtn.click();
     }
   });
 
   clearBtn.addEventListener("click", function(e) {
     e.preventDefault();
-    clearAll();
+    clearFocusAll();
   });
 
   taskList.addEventListener("click", function(e) {
     var target = e.target;
     while (target && target !== taskList) {
       if (target.getAttribute && target.getAttribute("data-del")) {
-        deleteTask(target.getAttribute("data-del"));
+        deleteFocusTask(target.getAttribute("data-del"));
         return;
       }
       if (target.className && target.className.indexOf("task-card") === 0) {
-        toggleTask(target.getAttribute("data-id"));
+        toggleFocusTask(target.getAttribute("data-id"));
         return;
       }
       target = target.parentNode;
     }
   });
 
-  /* ===== 启动 ===== */
+  /* ===================================================== */
+  /* 房间二：当前待办（room inbox，{v,data}）                  */
+  /* ===================================================== */
 
-  render();
-  pull();
-  setInterval(pull, POLL_MS);
+  var inboxInput = document.getElementById("inboxInput");
+  var inboxAddBtn = document.getElementById("inboxAddBtn");
+  var inboxList = document.getElementById("inboxList");
+  var inboxEmpty = document.getElementById("inboxEmpty");
+  var inboxClearDone = document.getElementById("inboxClearDone");
+
+  var inboxState = { v: 0, data: { items: [] } };
+  var inboxLastRender = "";
+
+  function renderInbox() {
+    var items = inboxState.data.items || [];
+    var snap = JSON.stringify(items);
+    if (snap === inboxLastRender) return;
+    inboxLastRender = snap;
+
+    inboxEmpty.style.display = items.length === 0 ? "flex" : "none";
+
+    var html = "";
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      html += '<div class="inbox-item' + (it.done ? " done" : "") + '" data-id="' + it.id + '">' +
+        '<div class="inbox-check"></div>' +
+        '<div class="inbox-text">' + escHTML(it.text) + '</div>' +
+        '<button class="inbox-move" data-move="' + it.id + '">＋</button>' +
+        '<button class="inbox-del" data-del="' + it.id + '">×</button>' +
+        '</div>';
+    }
+    inboxList.innerHTML = html;
+  }
+
+  function escHTML(s) {
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function pushInbox() {
+    http("POST", apiURL("inbox"), inboxState, function(ok, resp) {
+      syncOk.inbox = !!(ok && resp && resp.ok);
+      refreshSyncStatus();
+    });
+  }
+
+  function pullInbox() {
+    http("GET", apiURL("inbox"), null, function(ok, resp) {
+      if (!ok || !resp) {
+        syncOk.inbox = false;
+        refreshSyncStatus();
+        return;
+      }
+      syncOk.inbox = true;
+      refreshSyncStatus();
+      var remote = resp.data && resp.data.items ? resp.data.items : [];
+      var changed =
+        !resp.data ||
+        resp.v > inboxState.v ||
+        (resp.v === inboxState.v && JSON.stringify(remote) !== JSON.stringify(inboxState.data.items));
+      if (changed && resp.data) {
+        inboxState = { v: resp.v, data: { items: remote } };
+        renderInbox();
+      } else if (!resp.data) {
+        inboxState = { v: 0, data: { items: [] } };
+        pushInbox();
+      } else if (resp.v < inboxState.v) {
+        pushInbox();
+      }
+    });
+  }
+
+  function mutateInbox() {
+    inboxState.v = Date.now();
+    renderInbox();
+    pushInbox();
+  }
+
+  function addInboxItem(text) {
+    inboxState.data.items.push({ id: uid(), text: text, done: false });
+    mutateInbox();
+  }
+
+  function toggleInboxItem(id) {
+    for (var i = 0; i < inboxState.data.items.length; i++) {
+      if (inboxState.data.items[i].id === id) {
+        inboxState.data.items[i].done = !inboxState.data.items[i].done;
+        break;
+      }
+    }
+    mutateInbox();
+  }
+
+  function deleteInboxItem(id) {
+    var next = [];
+    for (var i = 0; i < inboxState.data.items.length; i++) {
+      if (inboxState.data.items[i].id !== id) next.push(inboxState.data.items[i]);
+    }
+    inboxState.data.items = next;
+    mutateInbox();
+  }
+
+  function clearInboxDone() {
+    var next = [];
+    for (var i = 0; i < inboxState.data.items.length; i++) {
+      if (!inboxState.data.items[i].done) next.push(inboxState.data.items[i]);
+    }
+    if (next.length === inboxState.data.items.length) return;
+    inboxState.data.items = next;
+    mutateInbox();
+  }
+
+  // 从当前待办迁入三件事（受满员限制）
+  function moveInboxToFocus(id) {
+    var item = null;
+    for (var i = 0; i < inboxState.data.items.length; i++) {
+      if (inboxState.data.items[i].id === id) {
+        item = inboxState.data.items[i];
+        break;
+      }
+    }
+    if (!item) return;
+
+    if ((focusState.tasks || []).length >= MAX_TASKS) {
+      toast("三件事已满，做完一件再添");
+      return;
+    }
+
+    focusState.tasks.push({ id: uid(), text: item.text, done: false });
+    var next = [];
+    for (var j = 0; j < inboxState.data.items.length; j++) {
+      if (inboxState.data.items[j].id !== id) next.push(inboxState.data.items[j]);
+    }
+    inboxState.data.items = next;
+
+    focusState.v = Date.now();
+    inboxState.v = Date.now();
+    renderFocus();
+    renderInbox();
+    pushFocus();
+    pushInbox();
+  }
+
+  inboxAddBtn.addEventListener("click", function(e) {
+    e.preventDefault();
+    var text = inboxInput.value.trim();
+    if (!text) return;
+    inboxInput.value = "";
+    addInboxItem(text);
+  });
+
+  inboxInput.addEventListener("keydown", function(e) {
+    if (e.keyCode === 13) {
+      e.preventDefault();
+      inboxAddBtn.click();
+    }
+  });
+
+  inboxClearDone.addEventListener("click", function(e) {
+    e.preventDefault();
+    clearInboxDone();
+  });
+
+  inboxList.addEventListener("click", function(e) {
+    var target = e.target;
+    while (target && target !== inboxList) {
+      if (target.getAttribute) {
+        var mv = target.getAttribute("data-move");
+        var del = target.getAttribute("data-del");
+        if (mv) { moveInboxToFocus(mv); return; }
+        if (del) { deleteInboxItem(del); return; }
+      }
+      if (target.className && target.className.indexOf("inbox-check") === 0) {
+        var item = target.parentNode;
+        if (item && item.getAttribute) toggleInboxItem(item.getAttribute("data-id"));
+        return;
+      }
+      target = target.parentNode;
+    }
+  });
+
+  /* ===================================================== */
+  /* 房间三：我的一天（room day，{v,data}）                    */
+  /* ===================================================== */
+
+  var dayList = document.getElementById("dayList");
+  var dayTimeInput = document.getElementById("dayTimeInput");
+  var dayLabelInput = document.getElementById("dayLabelInput");
+  var dayAddBtn = document.getElementById("dayAddBtn");
+
+  var DEFAULT_DAY_ITEMS = [
+    { id: "d1", time: "09:00", label: "收集待办", tip: "手机日程、原子笔记、邮件里今天要办的事，都填进当前待办" },
+    { id: "d2", time: "09:10", label: "检查邮箱", tip: "" },
+    { id: "d3", time: "12:00", label: "外出放空", tip: "" },
+    { id: "d4", time: "22:00", label: "查看总结与复盘", tip: "查看《机会池清单日报》《当日思考和记录日报》，并复盘" }
+  ];
+
+  var dayState = { v: 0, data: { items: DEFAULT_DAY_ITEMS.slice(), done: {} } };
+  var dayLastRender = "";
+
+  function todayDoneIds() {
+    var key = dateKey(new Date());
+    var arr = dayState.data.done && dayState.data.done[key];
+    return arr || [];
+  }
+
+  function renderDay() {
+    var items = dayState.data.items || [];
+    var doneIds = todayDoneIds();
+    var now = nowHHMM();
+    var snap = JSON.stringify({ items: items, done: doneIds, now: now });
+    if (snap === dayLastRender) return;
+    dayLastRender = snap;
+
+    // 按时间排序
+    var sorted = items.slice().sort(function(a, b) {
+      return (a.time < b.time ? -1 : a.time > b.time ? 1 : 0);
+    });
+
+    var html = "";
+    for (var i = 0; i < sorted.length; i++) {
+      var it = sorted[i];
+      var isDone = doneIds.indexOf(it.id) >= 0;
+      var isOverdue = !isDone && it.time < now;
+      html += '<div class="day-item' +
+        (isDone ? " done" : "") +
+        (isOverdue ? " overdue" : "") +
+        '" data-id="' + it.id + '">' +
+        '<span class="day-time">' + escHTML(it.time) + '</span>' +
+        '<span class="day-info">' +
+        '<span class="day-label">' + escHTML(it.label) + '</span>' +
+        (it.tip ? '<span class="day-tip">' + escHTML(it.tip) + '</span>' : "") +
+        '</span>' +
+        '</div>';
+    }
+    dayList.innerHTML = html;
+  }
+
+  // 清理 7 天以前的已办归档
+  function pruneDayDone() {
+    var done = dayState.data.done || {};
+    var keys = Object.keys(done);
+    var cutoff = Date.now() - 7 * 24 * 3600 * 1000;
+    var changed = false;
+    for (var i = 0; i < keys.length; i++) {
+      var d = new Date(keys[i] + "T00:00:00");
+      if (!isNaN(d.getTime()) && d.getTime() < cutoff) {
+        delete done[keys[i]];
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  function pushDay() {
+    pruneDayDone();
+    http("POST", apiURL("day"), dayState, function(ok, resp) {
+      syncOk.day = !!(ok && resp && resp.ok);
+      refreshSyncStatus();
+    });
+  }
+
+  function pullDay() {
+    http("GET", apiURL("day"), null, function(ok, resp) {
+      if (!ok || !resp) {
+        syncOk.day = false;
+        refreshSyncStatus();
+        return;
+      }
+      syncOk.day = true;
+      refreshSyncStatus();
+
+      if (!resp.data || !resp.data.items) {
+        // 云端还没有数据：本地已有默认模板（或用户改动），直接上推
+        pushDay();
+        return;
+      }
+
+      var changed =
+        resp.v > dayState.v ||
+        (resp.v === dayState.v &&
+          JSON.stringify(resp.data) !== JSON.stringify(dayState.data));
+      if (changed) {
+        dayState = { v: resp.v, data: resp.data };
+        renderDay();
+      } else if (resp.v < dayState.v) {
+        pushDay();
+      }
+    });
+  }
+
+  function mutateDay() {
+    dayState.v = Date.now();
+    renderDay();
+    pushDay();
+  }
+
+  function toggleDayItem(id) {
+    var key = dateKey(new Date());
+    var done = dayState.data.done;
+    var arr = done[key] || [];
+    var has = arr.indexOf(id) >= 0;
+    if (has) {
+      arr = arr.filter(function(x) { return x !== id; });
+    } else {
+      arr.push(id);
+    }
+    if (arr.length) {
+      done[key] = arr;
+    } else {
+      delete done[key];
+    }
+    mutateDay();
+  }
+
+  function addDayItem() {
+    var t = dayTimeInput.value.trim();
+    var label = dayLabelInput.value.trim();
+    if (!t || !label) return;
+    var m = t.match(/^(\d{1,2}):(\d{2})$/);
+    if (!m || +m[1] > 23 || +m[2] > 59) {
+      toast("时间格式应为 HH:MM");
+      return;
+    }
+    var tt = pad(+m[1]) + ":" + m[2];
+    dayState.data.items.push({ id: uid(), time: tt, label: label });
+    dayTimeInput.value = "";
+    dayLabelInput.value = "";
+    mutateDay();
+  }
+
+  dayAddBtn.addEventListener("click", function(e) {
+    e.preventDefault();
+    addDayItem();
+  });
+
+  dayLabelInput.addEventListener("keydown", function(e) {
+    if (e.keyCode === 13) {
+      e.preventDefault();
+      dayAddBtn.click();
+    }
+  });
+
+  dayTimeInput.addEventListener("keydown", function(e) {
+    if (e.keyCode === 13) {
+      e.preventDefault();
+      dayAddBtn.click();
+    }
+  });
+
+  dayList.addEventListener("click", function(e) {
+    var target = e.target;
+    while (target && target !== dayList) {
+      if (target.className && target.className.indexOf("day-item") === 0) {
+        toggleDayItem(target.getAttribute("data-id"));
+        return;
+      }
+      target = target.parentNode;
+    }
+  });
+
+  /* ===================================================== */
+  /* 视图二：作战图进度（纯展示，按日期推算）                     */
+  /* ===================================================== */
+
+  var WAR_START = Date.UTC(2026, 7, 24); // 2026-08-24
+  var WEEK_MS = 7 * 24 * 3600 * 1000;
+  var TOTAL_WEEKS = 9;
+
+  function updateWarProgress() {
+    var now = new Date();
+    var day = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    var idx = Math.floor((day - WAR_START) / WEEK_MS);
+    if (idx < 0) idx = 0;
+    if (idx >= TOTAL_WEEKS) idx = TOTAL_WEEKS - 1;
+    var week = idx + 1;
+
+    var totalMs = TOTAL_WEEKS * WEEK_MS;
+    var pct = Math.round(((day - WAR_START) / totalMs) * 100);
+    if (pct < 0) pct = 0;
+    if (pct > 100) pct = 100;
+
+    var label = document.getElementById("warWeekLabel");
+    var bar = document.getElementById("warWeekBar");
+    var text = document.getElementById("warProgressText");
+    if (label) label.textContent = "当前 · 第 " + week + " 周";
+    if (bar) bar.style.width = pct + "%";
+    if (text) text.textContent = pct + "%";
+
+    var phaseId = week <= 2 ? "phase1" : week <= 6 ? "phase3" : week <= 8 ? "phase4" : "phase5";
+    var ids = ["phase1", "phase2", "phase3", "phase4", "phase5"];
+    for (var i = 0; i < ids.length; i++) {
+      var el = document.getElementById(ids[i]);
+      if (el) el.className = el.className.replace(/\s*active/g, "");
+    }
+    var curEl = document.getElementById(phaseId);
+    if (curEl) curEl.className += " active";
+    if (week <= 2) {
+      var p2 = document.getElementById("phase2");
+      if (p2) p2.className += " active";
+    }
+  }
+
+  updateWarProgress();
+  setInterval(updateWarProgress, 3600000);
+
+  /* ===================================================== */
+  /* 启动                                                    */
+  /* ===================================================== */
+
+  renderFocus();
+  renderInbox();
+  renderDay();
+  refreshSyncStatus();
+
+  pullFocus();
+  pullInbox();
+  pullDay();
+  setInterval(pullFocus, POLL_MS);
+  setInterval(pullInbox, POLL_MS);
+  setInterval(pullDay, POLL_MS);
+
+  tick();
 })();
 </script>
 </body>
