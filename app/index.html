@@ -671,49 +671,26 @@
     min-height: 0;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    position: relative;
-    padding: 0.1rem 0.1rem 0.1rem 1.6rem;
     display: flex;
-    flex-direction: column;
-    gap: 0.42rem;
-  }
-
-  .day-list::before {
-    content: "";
-    position: absolute;
-    left: 0.62rem;
-    top: 0.6rem;
-    bottom: 0.6rem;
-    width: 2px;
-    border-radius: 1px;
-    background: #E4DFD3;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 0.35rem;
   }
 
   .day-item {
-    position: relative;
     display: flex;
-    align-items: center;
-    gap: 0.55rem;
+    flex-direction: column;
+    gap: 0.1rem;
     border: 1.5px solid #E4DFD3;
     border-radius: 9px;
-    padding: 0.3rem 0.55rem;
+    padding: 0.3rem 0.48rem;
     background: #FDFCF9;
+    flex: 1 1 auto;
+    min-width: 42%;
+    max-width: 100%;
+    box-sizing: border-box;
     cursor: pointer;
     transition: background 0.15s ease;
-  }
-
-  .day-item::before {
-    content: "";
-    position: absolute;
-    left: -1.26rem;
-    top: 50%;
-    width: 0.68rem;
-    height: 0.68rem;
-    margin-top: -0.34rem;
-    border-radius: 50%;
-    background: #FDFCF9;
-    border: 2.5px solid #0F6E56;
-    box-sizing: border-box;
   }
 
   .day-item:active {
@@ -721,11 +698,10 @@
   }
 
   .day-time {
-    font-size: 0.98rem;
+    font-size: 0.82rem;
     font-weight: 700;
     color: #0F6E56;
     font-variant-numeric: tabular-nums;
-    flex-shrink: 0;
     white-space: nowrap;
   }
 
@@ -733,20 +709,8 @@
     color: #C0392B;
   }
 
-  .day-item.overdue::before {
-    border-color: #C0392B;
-  }
-
-  .day-info {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.1rem;
-  }
-
   .day-label {
-    font-size: 0.96rem;
+    font-size: 0.92rem;
     font-weight: 600;
     color: #1F1D19;
     word-break: break-word;
@@ -754,22 +718,17 @@
   }
 
   .day-tip {
-    font-size: 0.68rem;
+    font-size: 0.65rem;
     font-weight: 500;
     color: #B5AFA1;
     letter-spacing: 0.02em;
-    line-height: 1.35;
+    line-height: 1.3;
     word-break: break-word;
   }
 
   .day-item.done {
     opacity: 0.6;
     background: #F7F5EF;
-  }
-
-  .day-item.done::before {
-    border-color: #C9C2B2;
-    background: #C9C2B2;
   }
 
   .day-item.done .day-time {
@@ -2012,10 +1971,8 @@
         (isOverdue ? " overdue" : "") +
         '" data-id="' + it.id + '">' +
         '<span class="day-time">' + escHTML(it.time) + '</span>' +
-        '<span class="day-info">' +
         '<span class="day-label">' + escHTML(it.label) + '</span>' +
         (it.tip ? '<span class="day-tip">' + escHTML(it.tip) + '</span>' : "") +
-        '</span>' +
         '</div>';
     }
     dayList.innerHTML = html;
